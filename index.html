@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Супер Навигатор</title>
+  <style>
+    /* --- ВЕРХНЕЕ МЕНЮ --- */
+nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  background: rgba(5, 7, 13, 0.85); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-inner {
+  max-width: 1100px; margin: 0 auto; display: flex;
+  align-items: center; justify-content: space-between; height: 56px;
+}
+.nav-logo { font-weight: 600; font-size: 15px; }
+.nav-links { display: flex; gap: 22px; list-style: none; }
+.nav-links a { color: var(--text-dim); font-size: 13.5px; }
+.nav-links a:hover { color: var(--accent); }
+
+   /* --- ПЕРВЫЙ ЭКРАН (ШАПКА) --- */
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px 40px; /* 120px сверху было, чтобы не залезало под меню (если оно есть) */
+      text-align: center;
+      width: 100%;
+    }
+
+    .hero-title {
+      font-size: clamp(32px, 6vw, 56px);
+      font-weight: 700;
+      margin-bottom: 15px;
+      background: linear-gradient(135deg, #e8eef7 0%, #7ab8ff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 1px;
+    }
+
+    .hero-sub {
+      color: #b4e6ff; /* Светло-голубой цвет для подзаголовка */
+      max-width: 600px;
+      margin-bottom: 20px;
+      font-size: 16px;
+      line-height: 1.5;
+      opacity: 0.8;
+    }
+	
+	/* Тут будут стили для обеих картинок и кнопок */
+    body {
+      background-color: #120b24;
+      color: #eaf6ff;
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .section-title {
+      color: #b4e6ff;
+      margin: 20px 0 10px;
+      font-size: 18px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+   
+    /* Контейнер для треугольника (графика с осями) */
+    .triangle-container {
+      width: 100%;
+      max-width: 600px;
+      height: 600px;
+      border: 1px solid #4169e1;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    /* Контейнер для двойной щели */
+    .slit-container {
+      width: 100%;
+      max-width: 800px;
+      height: 300px;
+      border: 1px solid #ff8c00;
+      border-radius: 10px;
+      margin-bottom: 30px;
+    }
+
+    /* Стили для аккордеонов и кнопок */
+    .accordion {
+      width: 100%;
+      max-width: 600px; /* Вот эта цифра сделает их узкими, как остальные кнопки */
+      margin: 0 auto 10px auto; /* Это поставит их по центру */
+      background: rgba(120, 180, 255, 0.05);
+      border: 1px solid rgba(120, 180, 255, 0.3);
+      border-radius: 8px;
+      overflow: hidden;
+      text-align: left;
+    }
+    .acc-header { padding: 15px 20px; cursor: pointer; display: flex; justify-content: space-between; font-weight: bold; font-size: 18px; color: #b4e6ff; }
+    .acc-content { display: none; padding: 15px; background: rgba(0, 0, 0, 0.2); grid-template-columns: 1fr; gap: 8px; }
+    .acc-content.active { display: grid; }
+    .num-btn { background: rgba(120, 180, 255, 0.05); border: 1px solid rgba(120, 180, 255, 0.2); color: #eaf6ff; padding: 12px 15px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; }
+    .num-btn:hover, .num-btn.selected { background: rgba(120, 180, 255, 0.3); border-color: #b4e6ff; box-shadow: 0 0 10px rgba(180, 230, 255, 0.3); }
+    .num-btn .num { font-weight: bold; width: 40px; flex-shrink: 0; }
+    .num-btn .txt { font-size: 15px; opacity: 0.9; margin-left: 10px; }
+	.more-btn {
+      font-size: 12px;
+      color: #b4e6ff;
+      opacity: 0.8;
+      cursor: pointer;
+      border: 1px solid rgba(180, 230, 255, 0.4); /* Рамка */
+      padding: 3px 8px; /* Отступы внутри */
+      border-radius: 12px; /* Закругление */
+      background: rgba(120, 180, 255, 0.1); /* Легкий фон */
+      transition: 0.2s;
+    }
+    .more-btn:hover {
+      background: rgba(120, 180, 255, 0.3);
+      opacity: 1;
+    }
+    .result-box { font-size: 20px; font-weight: bold; color: #ffd700; }
+    .val-text { font-size: 14px; opacity: 0.7; font-weight: normal; margin-left: 8px; }
+     .controls {
+      width: 100%;
+      max-width: 500px;
+      text-align: center;
+      padding: 20px;
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+      margin: 0 auto 60px auto; /* <--- Добавили отступ снизу в 60px */
+    }
+  </style>
+</head>
+<body>
+
+<!-- ===== ЗАЩИТА САЙТА ===== -->
+  <div id="lockOverlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #120b24; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+    <h2 style="color: #b4e6ff; margin-bottom: 20px;">Введите пароль для доступа</h2>
+    <input type="password" id="lockInput" placeholder="Пароль" style="padding: 10px; border-radius: 6px; border: 1px solid #b4e6ff; background: rgba(0,0,0,0.5); color: white; margin-bottom: 10px; text-align: center;">
+    <button id="lockBtn" style="padding: 10px 20px; background: rgba(120,180,255,0.2); color: #b4e6ff; border: 1px solid #b4e6ff; border-radius: 6px; cursor: pointer;">Войти</button>
+    <p id="lockError" style="color: #ff3333; margin-top: 10px;"></p>
+  </div>
+
+       <!-- ВЕРХНЕЕ МЕНЮ -->
+  <nav style="width: 100%; position: fixed; top: 0; left: 0; background: rgba(18, 11, 36, 0.9); backdrop-filter: blur(10px); border-bottom: 1px solid rgba(120, 180, 255, 0.2); z-index: 1000; padding: 15px 20px; box-sizing: border-box;">
+    <div style="max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center;">
+      <div style="font-weight: bold; font-size: 18px; color: #fff;">Школа Точка Ноль</div>
+      <div style="display: flex; gap: 20px;">
+        <a href="#about" style="color: #b4e6ff; text-decoration: none; font-size: 14px;">Навигатор</a>
+        <a href="#encyclopedia" style="color: #b4e6ff; text-decoration: none; font-size: 14px;">Азбука состояний</a>
+        <a href="https://astrologdguta.github.io/vzglyad-iz-tochki-nol/" target="_blank" style="color: #b4e6ff; text-decoration: none; font-size: 14px;">Курс</a>
+        <a href="#contacts" style="color: #b4e6ff; text-decoration: none; font-size: 14px;">Контакты</a>
+      </div>
+    </div>
+  </nav>
+
+       <!-- БЛОК: ШАПКА (HERO) -->
+  <div class="hero" id="about" style="margin-top: 80px;">
+    <h1 class="hero-title">Навигатор состояний</h1>
+    <p class="hero-sub">Интерактивный инструмент для осознанной работы с вибрациями Ума, Эмоций и Тела.</p>
+  </div>
+
+  <div class="section-title">Твой вектор состояния</div>
+  <div class="triangle-container" id="triangleWrap">
+    <canvas id="triangleCanvas" style="width: 100%; height: 100%; display: block;"></canvas>
+  </div>
+
+  <div class="section-title">Материализация (Точка Ноль → Щель → Вихрь)</div>
+  <div class="slit-container" id="slitWrap">
+    <canvas id="slitCanvas" style="width: 100%; height: 100%; display: block;"></canvas>
+  </div>
+
+   <div class="controls" id="encyclopedia">
+
+  <!-- Аккордеон Ума -->
+    <div class="accordion">
+      <div class="acc-header" onclick="toggleAcc(this)">
+        <span>Ум: <span id="val-mind">-</span> <span id="text-mind" style="font-size: 14px; opacity: 0.7;"></span></span>
+        <span>▼</span>
+      </div>
+      <div class="acc-content">
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', -9, 'Ступор', this.parentElement.parentElement)">
+          <span><span class="num">-9</span> <span class="txt">Ступор</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Абсолютная блокировка мыслительного процесса. Сознание погружается в глубокий вакуум, где исчезают любые ментальные импульсы. Внутренний диалог прекращается, образуется глухая, непроницаемая стена. Это не состояние покоя, а полное оцепенение интеллекта.</p> 
+          <p>Восприятие новой информации блокируется, слова внешнего мира не достигают сознания, а рассеиваются в пустоте. Возникает иллюзия полной неспособности к анализу или принятию решений. Ум отключается на глубоком уровне, чтобы предотвратить окончательное истощение. Свет осознанности сюда не проникает, но именно эта точка является абсолютным дном, от которого начинается восхождение.</p>
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', -8, 'Каша', this.parentElement.parentElement)">
+          <span><span class="num">-8</span> <span class="txt">Каша</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Хаотичный, неконтролируемый поток обрывков мыслей, лишенных логических связей. Сознание переполнено информационным шумом. Попытки зафиксировать внимание на чем-то конкретном терпят крах — мысли ускользают, не обретая формы. Это состояние ментальной перегрузки, при котором психика теряет способность фильтровать внешние и внутренние сигналы.</p> 
+		  <p>Разум мечется в поисках опоры, но находит лишь беспорядочные образы и тревожные догадки. Это защитная реакция на избыток раздражителей, точка предельного хаоса, которая всегда предшествует рождению новой структуры.</p>
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', -7, 'Паника мыслей', this.parentElement.parentElement)">
+          <span><span class="num">-7</span> <span class="txt">Паника мыслей</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Переход сознания в режим выживания. Ментальный процесс приобретает навязчивый, цикличный характер. Тревожные сценарии прокручиваются по кругу, создавая бесконечный лабиринт из вопросов и катастрофических прогнозов. Внутренний диалог превращается в изматывающий конфликт, где нет победителей.</p> 
+          <p>Воображение выходит из-под контроля, порождая сотни вариантов неблагоприятного будущего, которые воспринимаются как неизбежная реальность. Разум теряет способность управлять образами, становясь их заложником. Здесь важно осознать иллюзорность этих конструкций — мысли не есть реальность.</p>
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', -6, 'Спор с собой', this.parentElement.parentElement)">
+          <span><span class="num">-6</span> <span class="txt">Спор с собой</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Состояние глубокого внутреннего конфликта. Разум ищет источник проблем вовне, но первым объектом критики становится само сознание. Возникает изнурительный спор между полярными частями личности. Желание и запрет сталкиваются, создавая паралич воли. Внутренние голоса противоречат друг другу, требуя действия и тут же блокируя его.</p> 
+          <p>Формируется иллюзия враждебности мира, защитой от которой становится бесконечный анализ ошибок прошлого и поиск виноватых. Это тупиковый цикл, где вместо созидания нового происходит попытка переиграть уже случившееся.</p>
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', -5, 'Сомнение', this.parentElement.parentElement)">
+          <span><span class="num">-5</span> <span class="txt">Сомнение</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Тлеющий, всепроникающий скепсис. Разум цепляется за любую информацию, выискивая изъяны и несовершенства. Возникает тотальное недоверие к собственным знаниям, памяти и принятым решениям. Любое действие кажется бессмысленным, а новые идеи — иллюзорными.</p> 
+          <p>Это состояние подрывает фундамент привычных убеждений. Однако именно в этой точке происходит перелом. Сомнение выступает инструментом разрушения старых, неработающих шаблонов, освобождая пространство для построения новых смыслов. Осознание того, что текущая реальность создана самим сознанием, становится ключом к выходу.</p>
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', -4, 'Рассеянность', this.parentElement.parentElement)">
+          <span><span class="num">-4</span> <span class="txt">Рассеянность</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Потеря фокуса внимания. Ментальные лучи рассеиваются, подобно свету в тумане. Сознание утрачивает способность удерживать концентрацию на одном объекте, переключаясь на хаотичные фрагменты. Это результат глубокого утомления или стресса.</p> 
+          <p>Разум отказывается удерживать напряжение, сигнализируя о необходимости сброса. Это переходный этап, когда энергия возвращается, но пока не обрела четкой структуры. Забывчивость здесь — не дефект, а защитный механизм, дающий сознанию мягкую передышку и возможность для перезагрузки.</p>
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', -3, 'Отключение', this.parentElement.parentElement)">
+          <span><span class="num">-3</span> <span class="txt">Отключение</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Глубокий упадок ментальных сил. Состояние, при котором мозг отключает высшие когнитивные функции для сохранения жизненной энергии. Интеллектуальная деятельность становится невозможной. Механическое выполнение привычных действий заменяет осознанный выбор.</p> 
+          <p>Любая новая мысль требует колоссальных усилий. Это не поражение, а точка, где заканчивается война ума с самим собой. Наступает время восстановления. Позволение себе не думать без чувства вины — это акт глубокого принятия. Так почва готовится к тому, чтобы на ней снова проросли семена ясности.</p>
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', -2, 'Туман', this.parentElement.parentElement)">
+          <span><span class="num">-2</span> <span class="txt">Туман</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          Шаткое, зыбкое состояние сознания. Разум пребывает в полудреме, мысли текут вяло, их очертания размыты. Отсутствует четкое понимание направления движения. Это состояние неопределенности, когда прошлое уже утратило власть, но будущее еще не обрело формы. В этот туман легко возвращаются старые страхи. Но здесь уже нет холода депрессии. Присутствие благодарности за пройденный путь способно рассеять этот туман, открывая доступ свежему воздуху осознанности.
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', -1, 'Растерянность', this.parentElement.parentElement)">
+          <span><span class="num">-1</span> <span class="txt">Растерянность</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          Последняя точка на пути к равновесию. Прошлое уже потеряло свою власть, но новое еще не обрело формы. Возникает вопрос идентичности: что есть «я» теперь, когда старые маски сняты? Это тихое, иногда пугающее состояние неизвестности. Отказ от навязанных мыслей обнажает суть, но новое лицо еще не соткано из света. Это момент стояния на пороге. Не нужно паники. Нужна лишь искренняя благодарность за пройденный путь и доверие к тому, что впереди.
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', 0, 'Ясность', this.parentElement.parentElement)">
+          <span><span class="num">0</span> <span class="txt">Ясность</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+<p>Наступление абсолютной тишины в сознании. Ум прекращает свою бесконечную борьбу, перестает цепляться за прошлое и конструировать тревоги о будущем. В этой точке исчезает внутренний диалог, и наступает кристальная, ничем не замутненная Ясность. Это состояние подобно глади горного озера в полный штиль — ни малейшей ряби, ни единого колебания. Сознание становится настолько прозрачным, что сквозь него видна истинная суть вещей, свободная от слоев старых обид, страхов и навязанных убеждений.</p>
+<p>В Точке Ноль ум трансформируется из источника тревог в чистый инструмент восприятия. Происходит отделение сущности от мыслей. Возникает позиция Наблюдателя: мысли и образы продолжают появляться в поле сознания, но они больше не имеют над ним власти. Они просто проплывают мимо, не вызывая реакций и не создавая напряжения. Отсутствует деление на «правильное» и «неправильное», на «хорошее» и «плохое». Есть лишь беспристрастное созерцание реальности в ее первозданном виде.</p>
+<p>Это не пустота и не апатия, а состояние абсолютной полноты. Ум, освобожденный от необходимости постоянно защищаться или что-то доказывать, обретает способность слышать тончайшие сигналы интуиции. В этой тишине рождается истинная мудрость — не почерпнутая из внешних источников, а извлеченная из глубинных слоев собственного существа.</p>
+<p>В Точке Ноль ум, эмоции и тело впервые звучат в едином, гармоничном резонансе. Здесь нет суеты, нет спешки и нет стремления куда-то бежать. Есть лишь глубокое, всеобъемлющее согласие с текущим моментом. Это точка абсолютного внутреннего баланса, из которой начинается осознанное и гармоничное взаимодействие с миром.</p>
+<p><a href="#trinity" style="color: #ffd700; text-decoration: none; font-size: 14px;">→ Как работают все три сферы вместе</a></p>        
+		</div> 
+	 </div>
+	      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', 1, 'Внимание', this.parentElement.parentElement)">
+          <span><span class="num">+1</span> <span class="txt">Внимание</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          Первые проблески упорядоченности. После рассеянности и тумана сознание обретает способность фокусироваться. Внимание становится устойчивым, подобно лучу, который перестал распыляться и собрался в точку. Разум начинает замечать детали, удерживать нить рассуждения и возвращаться к задаче, если отвлекся. Это состояние пробуждения интеллекта, момент, когда энергия хаоса начинает структурироваться в четкие формы. Появляется способность к осознанному наблюдению за происходящим внутри и снаружи.
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', 2, 'Концентрация', this.parentElement.parentElement)">
+          <span><span class="num">+2</span> <span class="txt">Концентрация</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          Углубление фокуса. Сознание обретает способность длительное время удерживать внимание на выбранном объекте или процессе. Информационный шум отступает на второй план, пропуская только то, что действительно важно в данный момент. Разум становится подобен острому лезвию, отсекающему все лишнее. Появляется ясность в понимании текущих задач, способность выстраивать логические цепочки и удерживать в уме сложные концепции без усилий. Это точка эффективного взаимодействия с реальностью.
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', 3, 'Открытость', this.parentElement.parentElement)">
+          <span><span class="num">+3</span> <span class="txt">Открытость</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          Следующий шаг за пределами простой концентрации. Это не просто удержание информации, а проникновение в ее суть. Сознание обретает способность соединять разрозненные факты в единую картину. Приходит ощущение, что сложные вещи становятся простыми. Это момент, когда разум переходит от механического запоминания к органическому усвоению знания. Появляется глубинный интерес к устройству мира и процессов, а также способность объяснять сложное простыми словами.
+        </div>
+      </div>
+      
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', 4, 'Анализ', this.parentElement.parentElement)">
+          <span><span class="num">+4</span> <span class="txt">Анализ</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          Способность к синтезу и разложению целого на части. Разум обретает легкость в построении логических конструкций, выявлении причинно-следственных связей и прогнозировании. Это состояние здорового критического мышления, свободного от разрушительного скепсиса. Сознание становится инструментом, который может разобрать любую ситуацию на составляющие, оценить риски и найти оптимальный выход. Интеллект работает четко и слаженно, подобно отлаженному механизму.
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', 5, 'Озарение', this.parentElement.parentElement)">
+          <span><span class="num">+5</span> <span class="txt">Озарение</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          Переход в интуитивное измерение. Это момент, когда логика отступает, уступая место внезапному, яркому пониманию. Озарение приходит как вспышка, мгновенно освещая то, что долгое время оставалось загадкой. Ответ на сложный вопрос возникает из ниоткуда, минуя привычные этапы анализа. Это состояние прорыва за пределы обыденного восприятия. Сознание, очищенное от шума, настраивается на волну истинного знания. Здесь рождаются идеи, меняющие ход событий.
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', 6, 'Мудрость', this.parentElement.parentElement)">
+          <span><span class="num">+6</span> <span class="txt">Мудрость</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          Состояние глубокого, выстраданного знания. Это не сухие факты, а понимание законов жизни, их причин и следствий. Разум обретает спокойствие и уравновешенность, видя картину целиком. Появляется способность принимать сложные решения без мучительных сомнений, опираясь на внутреннюю истину. Мудрость — это когда ум перестает метаться между «правильно» и «неправильно» и видит гармонию во всем происходящем. Это состояние осознанного наблюдателя, управляющего своей реальностью.
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', 7, 'Инсайт', this.parentElement.parentElement)">
+          <span><span class="num">+7</span> <span class="txt">Инсайт</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          Глубокое проникновение в суть вещей. Инсайт в этом состоянии подобен вспышке сверхновой — он не просто дает ответ, а полностью перестраивает восприятие реальности. Это моменты, когда сознание выходит за рамки привычных ограничений и видит новые, неочевидные пути. Мозг словно подключается к источнику бесконечной информации, выдавая гениальные озарения. Это состояние максимальной ментальной ясности, когда интеллект работает на пике своих возможностей.
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', 8, 'Единство ума', this.parentElement.parentElement)">
+          <span><span class="num">+8</span> <span class="txt">Единство ума</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          Слияние всех ментальных процессов в единый поток. Логика, интуиция, память и воображение больше не противоречат друг другу — они действуют как единый организм. В сознании больше нет фрагментации. Разум становится цельным, кристально чистым инструментом познания. Это состояние, когда анализ и творчество перестают быть разными режимами и становятся одним процессом. В этом единстве рождается абсолютное доверие к своему внутреннему компасу.
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('mind', 9, 'Абсолютный покой', this.parentElement.parentElement)">
+          <span><span class="num">+9</span> <span class="txt">Абсолютный покой</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          Предел развития сознания. Ум достигает абсолютной, непоколебимой тишины. Все вопросы отпадают, так как приходит понимание, что ответы уже внутри. Это состояние полной остановки ментального беспокойства. Нет нужды что-то искать, доказывать или постигать. В этом абсолютном покое рождается кристальная ясность всезнания. Это не пустота, а высшая степень наполненности, где все процессы происходят сами собой, гармонично и без усилий. Сознание обретает состояние невесомости, полностью сливаясь с потоком жизни.
+        </div>
+      </div>
+    </div> <!-- Закрываем acc-content -->
+  </div> <!-- Закрываем accordion Ума -->
+
+  <!-- Аккордеон Эмоций -->
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)">
+      <span>Эмоции: <span id="val-emotion">-</span> <span id="text-emotion" style="font-size: 14px; opacity: 0.7;"></span></span>
+      <span>▼</span>
+    </div>
+    <div class="acc-content">
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', -9, 'Депрессия', this.parentElement.parentElement)">
+          <span><span class="num">-9</span> <span class="txt">Депрессия</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Состояние абсолютного эмоционального коллапса. Это глубокая, давящая темнота, в которой исчезают все краски мира. Чувства атрофируются, уступая место тяжелой, вакуумной пустоте.</p> 
+		  <p>Человек перестает испытывать радость, интерес, удивление, но вместе с ними уходят и боль, и страх — остается лишь глухое безразличие. Это не просто плохое настроение, это точка, где психика отключает чувства, чтобы выжить. Здесь кажется, что выхода нет.  Но помните: это не конец пути. Это самое дно, от которого можно оттолкнуться.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', -8, 'Тревога', this.parentElement.parentElement)">
+          <span><span class="num">-8</span> <span class="txt">Тревога</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Состояние беспричинной, всепоглощающей тревоги. Это внутренний мандраж, который не дает покоя ни днем, ни ночью. Сердце бьется быстрее, в груди ноет, сон не приносит отдыха.</p> 
+		  <p>Кажется, что вот-вот случится что-то непоправимое. Это защитная реакция психики на перегрузку. Эмоции начинают вибрировать на высокой, болезненной частоте. Тревога — это сигнал о том, что внутренние ресурсы истощены, а границы нарушены. Это первый шаг выхода из тьмы, когда энергия уже появилась, но пока направлена не туда.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', -7, 'Страх', this.parentElement.parentElement)">
+          <span><span class="num">-7</span> <span class="txt">Страх</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Парализующий ужас перед будущим или прошлым. Страх сковывает тело и ум, отнимая волю к действию. Это может быть страх потери, страх осуждения или страх самого страха. В этой точке человек чувствует себя загнанным в угол, даже если физически находится в безопасном месте.</p> 
+          <p>Страх заставляет прятаться, избегать, откладывать. Но это лишь эмоция, волна, которая накатывает и отступает. Проживание страха через осознанность и благодарность за то, что он защищает, — единственный путь к освобождению.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', -6, 'Раздражение', this.parentElement.parentElement)">
+          <span><span class="num">-6</span> <span class="txt">Раздражение</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Эмоциональная реакция на несоответствие реальности ожиданиям. Это когда всё вокруг не устраивает, кажется неправильным. Раздражение ищет виноватых: коллеги, близкие, политики, правительство. Оно генерирует огромное количество энергии, но эта энергия разрушительна, она направлена наружу.</p> 
+          <p>На самом деле, это подавленный гнев на самого себя за то, что позволил себе оказаться в этой ситуации. Здесь важно признать свою роль: всё, что происходит — создано вами.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', -5, 'Неуверенность', this.parentElement.parentElement)">
+          <span><span class="num">-5</span> <span class="txt">Неуверенность</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Чувство собственной неполноценности и беспомощности. Человек сомневается в своих силах, в своей ценности, в своей способности влиять на жизнь. Это эмоциональный фон, который окрашивает любые действия в серые тона.</p> 
+          <p>Неуверенность шепчет: «Ты не справишься», «Тебе не хватит знаний». Это парализует инициативу. Здесь важно понять, что это лишь иллюзия, созданная прошлым опытом. Нужно найти в себе тот самый лучик благодарности за то, что вы уже смогли пройти этот путь.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', -4, 'Рассеянность', this.parentElement.parentElement)">
+          <span><span class="num">-4</span> <span class="txt">Рассеянность</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Эмоциональная нестабильность и потерянность. Чувства рассеиваются, как и мысли. Вы можете смеяться, а через минуту плакать без причины. В этом состоянии нет четкого эмоционального центра. Это похоже на блуждание в тумане без компаса.</p> 
+          <p>Эмоции перестают быть последовательными, они скачут с одного полюса на другой. Это результат истощения эмоциональных ресурсов. Дайте себе время, чтобы собрать эти разрозненные чувства воедино и вернуть себе четкий эмоциональный ориентир.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', -3, 'Слабость', this.parentElement.parentElement)">
+          <span><span class="num">-3</span> <span class="txt">Слабость</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Глубокая эмоциональная усталость и апатия. Это момент, когда больше нет сил на проявление чувств, на переживания, на волевые усилия. Даже самые простые эмоции требуют огромного напряжения. Человек как будто эмоционально «выгорел», выгорел дотла.</p> 
+          <p>В этом состоянии нет места для гнева, нет места для радости. Есть только бесконечный, тяжелый вздох. Но это не поражение. Это точка, где заканчивается борьба и начинается глубокое восстановление. Здесь можно просто позволить себе быть слабым.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', -2, 'Лёгкий туман', this.parentElement.parentElement)">
+          <span><span class="num">-2</span> <span class="txt">Лёгкий туман</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Шаткость и неопределенность чувств. Это состояние, когда вы уже вышли из глубокого минуса, но еще не обрели твердую почву под ногами. Эмоциональные реакции становятся приглушенными, размытыми.</p> 
+          <p>Вы можете наблюдать за своими чувствами со стороны, но не находить в них себя. Это переходный период, когда старая эмоциональная броня начинает плавиться, а новая, более осознанная чувствительность только формируется. Здесь легко вернуться назад, но благодарность поможет рассеять этот туман.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', -1, 'Нестабильность', this.parentElement.parentElement)">
+          <span><span class="num">-1</span> <span class="txt">Нестабильность</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Пограничное состояние, стоя на пороге перемен. Вы уже не в глубокой яме, но и не на твердой земле. Эмоциональный маятник еще может качаться, но амплитуда его уменьшается. Прошлое уже не властно, но новые эмоциональные реакции пока непривычны и могут пугать.</p> 
+		  <p>Это состояние, когда нужно проявить максимум терпения и благодарности к себе за каждый шаг. Стабильность придет, и этот легкий ветер перемен сменится долгожданным штилем.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', 0, 'Согласие', this.parentElement.parentElement)">
+          <span><span class="num">0</span> <span class="txt">Согласие</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Наступление абсолютного эмоционального штиля. Это та самая Точка Ноль, где заканчивается любая внутренняя борьба и наступает глубочайшее, всеобъемлющее Согласие.</p> 
+		  <p>Эмоциональный маятник, который до этого раскачивался от паники к апатии, от гнева к страху, наконец-то останавливается.</p> 
+		  <p>Внутри возникает удивительная, ничем не нарушаемая тишина. Это не пустота и не безразличие. Это состояние, когда чувства перестают быть хаотичными, они обретают кристальную чистоту и ясность.</p>
+          <p>В этой точке происходит встреча ума, эмоций и тела. Они больше не спорят, не тянут одеяло на себя. Эмоции перестают быть разрушительными реакциями на внешний мир. Они превращаются в тонкий, чуткий инструмент восприятия реальности.</p> 
+		  <p>Приходит ощущение глубокого, фундаментального покоя. Человек перестает нуждаться во внешних доказательствах своей ценности, в чужом одобрении или признании. Потому что внутри, в самой сердцевине его существа, уже есть абсолютная полнота.</p>
+          <p>Это состояние абсолютной безопасности и доверия к жизни. Здесь нет места тревоге о будущем или сожалению о прошлом. Есть только чистое, незамутненное переживание настоящего момента. Вы больше не боретесь с миром и не пытаетесь его изменить.</p> 
+		  <p>Вы находитесь в глубоком согласии с самим собой и со всем сущим. Это точка, из которой рождается истинная любовь, ибо невозможно любить других, не обретя сначала согласия внутри себя.</p>
+          <p>В Точке Ноль эмоции становятся прозрачными. Вы можете чувствовать радость, грусть или вдохновение, но эти чувства больше не захватывают вас целиком. Они приходят и уходят, как облака по ясному небу, оставляя вас в неизменном покое.</p> 
+		  <p>Это состояние внутренней свободы и невероятной легкости. Вы больше не заложник своих эмоций. Вы — их осознанный наблюдатель и творец. Это состояние абсолютного, ничем не омраченного Согласия с Жизнью.</p>
+          <p><a href="#trinity" style="color: #ffd700; text-decoration: none; font-size: 14px;">→ Как работают все три сферы вместе</a></p>
+		</div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', 1, 'Лёгкая ясность', this.parentElement.parentElement)">
+          <span><span class="num">+1</span> <span class="txt">Лёгкая ясность</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Первые лучи солнца после долгой ночи. Эмоциональный фон очищается от тяжелых, давящих вибраций. Появляется тонкое, едва уловимое чувство облегчения.</p> 
+		  <p>Это еще не бурная радость, а скорее тихая, спокойная уверенность в том, что самое темное позади. Внутри возникает легкость, дыхание становится свободнее.</p> 
+		  <p>Мир перестает казаться враждебным, он начинает проявлять свои мягкие, дружелюбные стороны. Это состояние хрупкого, но очень важного равновесия, когда душа делает свой первый осознанный вдох.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', 2, 'Бодрость', this.parentElement.parentElement)">
+          <span><span class="num">+2</span> <span class="txt">Бодрость</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p>Энергия возвращается в чувства. Это состояние приятного возбуждения и готовности к действию. Появляется вкус к жизни, желание двигаться, общаться, узнавать новое.</p> 
+		  <p>Эмоциональный маятник качнулся в сторону света. Вы начинаете замечать красоту вокруг себя, чувствовать ритм жизни и с радостью подстраиваться под него.</p> 
+		  <p>Это момент, когда внутренний моторчик снова заводится, и вы готовы отправиться в путь навстречу новым впечатлениям, чувствуя в себе силы и предвкушая что-то хорошее.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', 3, 'Открытость', this.parentElement.parentElement)">
+          <span><span class="num">+3</span> <span class="txt">Открытость</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Эмоции +3 (Открытость)</strong></p>
+<p>Сердце раскрывается навстречу миру. Исчезает потребность защищаться, прятаться, ставить барьеры.</p>
+<p>Появляется глубокое доверие к жизни и к людям. Вы начинаете чувствовать себя частью чего-то большего, глобального.</p>
+<p>В этом состоянии легко прощать обиды и отпускать прошлое. Возникает искренний интерес к чужому опыту, желание слушать и слышать.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', 4, 'Желание делиться', this.parentElement.parentElement)">
+          <span><span class="num">+4</span> <span class="txt">Желание делиться</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Эмоции +4 (Желание делиться)</strong></p>
+<p>Потребность отдавать становится естественной. Вы чувствуете переполняющую вас энергию и понимаете, что не можете удерживать ее только в себе.</p>
+<p>Появляется желание делиться своей радостью, знаниями, светом с окружающими. Это не жертвенность и не долг, а естественное желание поделиться переполняющим вас потоком.</p>
+<p>Вы начинаете видеть в людях не соперников, а спутников, с которыми можно разделить этот прекрасный путь. Это состояние истинной щедрости души.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', 5, 'Поток', this.parentElement.parentElement)">
+          <span><span class="num">+5</span> <span class="txt">Поток</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Эмоции +5 (Поток)</strong></p>
+<p>Состояние гармонии и синхронности с жизнью. Всё начинает складываться само собой, без лишних усилий и напряжений.</p>
+<p>Вы словно плывете по течению огромной реки, и это течение несет вас в нужном направлении. Появляется чувство, что вы и есть сама жизнь, а жизнь — это вы.</p>
+<p>В этом состоянии нет места сомнениям или страху. Есть только наслаждение процессом и глубокое чувство удовлетворения от каждого момента. Благодарность становится вашим естественным дыханием.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', 6, 'Уверенность', this.parentElement.parentElement)">
+          <span><span class="num">+6</span> <span class="txt">Уверенность</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Эмоции +6 (Уверенность)</strong></p>
+<p>Глубокое, непоколебимое спокойствие. Вы знаете, что находитесь на своём месте и делаете то, что должны.</p>
+<p>Ощущается внутренний стержень, который больше не зависит от внешних обстоятельств. Это не гордыня, а здоровая, зрелая самооценка.</p>
+<p>Вы чувствуете свою силу и способность справиться с любыми вызовами судьбы. Внутренний компас работает безотказно, и вы доверяете ему на 100%. Это вибрация зрелости и твердой опоры под ногами.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', 7, 'Вдохновение', this.parentElement.parentElement)">
+          <span><span class="num">+7</span> <span class="txt">Вдохновение</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Эмоции +7 (Вдохновение)</strong></p>
+<p>Состояние невероятного эмоционального подъема. Муза приходит в вашу жизнь. Мир словно раскрашивается в яркие цвета, и вы чувствуете непреодолимое желание творить, создавать, выражать себя.</p>
+<p>Это эмоциональный фонтан, который бьет из самых глубин вашей души. Появляется страсть и азарт.</p>
+<p>Вы чувствуете себя проводником высших идей и энергий. В этом состоянии рождаются гениальные проекты, создаются великие произведения искусства и совершаются научные открытия.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', 8, 'Любовь к миру', this.parentElement.parentElement)">
+          <span><span class="num">+8</span> <span class="txt">Любовь к миру</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Эмоции +8 (Любовь к миру)</strong></p>
+<p>Абсолютное, всеобъемлющее принятие. Вы чувствуете единение со всем сущим.</p>
+<p>Любовь переполняет вас, и она направлена не на конкретный объект, а на саму жизнь во всех ее проявлениях. Вы любите небо, людей, природу, каждое мгновение.</p>
+<p>В этой вибрации нет разделения на «своих» и «чужих», нет осуждения. Это состояние тотального прощения и принятия мира таким, каким он есть. Это наивысшая форма эмоциональной гармонии.</p>
+        </div>
+      </div>
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('emotion', 9, 'Невесомость', this.parentElement.parentElement)">
+          <span><span class="num">+9</span> <span class="txt">Невесомость</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Эмоции +9 (Невесомость)</strong></p>
+<p>Предел эмоциональных переживаний. Вы добираетесь до самой вершины. Ничего не нужно достигать, вы уже там, где должны быть.</p>
+<p>Полнота. Абсолютная заполненность. Ум, эмоции и состояние слились в одно. В этом состоянии нет никакого сопротивления.</p>
+<p>Это чистая вибрация блаженства и единения. Вы растворяетесь в этом моменте и чувствуете, что вы и есть вселенная.</p> 
+<p>Это состояние абсолютной свободы, где нет ни страхов, ни желаний, есть только бесконечное чувство полета.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Аккордеон Тела -->
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)">
+      <span>Тело: <span id="val-body">-</span> <span id="text-body" style="font-size: 14px; opacity: 0.7;"></span></span>
+      <span>▼</span>
+    </div>
+    <div class="acc-content">
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', -9, 'Оцепенение', this.parentElement.parentElement)">
+          <span><span class="num">-9</span> <span class="txt">Оцепенение</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело -9 (Оцепенение)</strong></p>
+<p>Полная потеря чувствительности. Тело словно превращается в камень или покрывается толстой коркой льда.</p>
+<p>Это состояние глубокого шока или крайней степени истощения. Мышцы деревенеют, движения становятся механическими и требуют колоссальных усилий. Внутри — абсолютный вакуум.</p>
+<p>Вы можете не чувствовать холода или боли. Это защитная реакция организма, когда он полностью отключает сенсорные каналы, чтобы сохранить последние ресурсы. Тело замирает, уходя в анабиоз.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', -8, 'Дрожь', this.parentElement.parentElement)">
+          <span><span class="num">-8</span> <span class="txt">Дрожь</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело -8 (Дрожь)</strong></p>
+<p>Мелкая, неконтролируемая вибрация. Тело находится в состоянии предельного напряжения, словно натянутая до предела струна.</p>
+<p>Это может проявляться как нервный тик, тремор рук, озноб без температуры. Организм мобилизует все силы, готовясь к отражению атаки или бегству.</p>
+<p>Сердце бьется учащенно, дыхание сбивается. Это состояние переполняющей тело тревоги, когда физическая оболочка буквально «трясется» от переизбытка стресса, не находящая выхода.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', -7, 'Напряжение', this.parentElement.parentElement)">
+          <span><span class="num">-7</span> <span class="txt">Напряжение</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело -7 (Напряжение)</strong></p>
+<p>Панцирь, сковавший тело. Мышцы спины, шеи и плеч спазмированы и жестки, как камень.</p>
+<p>Это поза эмбриона или защитная стойка, когда человек пытается закрыться от внешнего мира. Появляются боли, зажимы, ощущение, что на плечах лежит непосильный груз.</p>
+<p>Тело не может расслабиться, оно постоянно бодрствует, охраняя ваши границы. Это физическое проявление страха и отсутствия безопасности.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', -6, 'Зажим', this.parentElement.parentElement)">
+          <span><span class="num">-6</span> <span class="txt">Зажим</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело -6 (Зажим)</strong></p>
+<p>Локальные блоки в теле. Это может быть ком в горле, тяжесть в груди, спазм в животе или сведенные челюсти.</p>
+<p>Энергия жизни встречает на своем пути препятствие и не может течь свободно. Зажим — это следствие непрожитых эмоций, которые застряли в физическом теле.</p>
+<p>Человек может даже не осознавать, насколько сильно он сжат внутри. Тело становится неповоротливым и ограниченным в движениях.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', -5, 'Скованность', this.parentElement.parentElement)">
+          <span><span class="num">-5</span> <span class="txt">Скованность</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело -5 (Скованность)</strong></p>
+<p>Ощущение скованности и ограничения. Движения становятся угловатыми, неловкими, как у робота.</p>
+<p>Тело потеряло свою природную гибкость и пластичность. Вы можете чувствовать, что ваши суставы «заржавели», а связки потеряли эластичность.</p>
+<p>Это состояние, когда тело теряет свободу и подчиняется напряжению. Оно становится заложником внутреннего состояния. Есть желание сжаться, стать меньше, чтобы вас не задели.</p>
+        </div>
+      </div>
+	  
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', -4, 'Вялость', this.parentElement.parentElement)">
+          <span><span class="num">-4</span> <span class="txt">Вялость</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело -4 (Вялость)</strong></p>
+<p>Упадок физических сил. Нет энергии ни на что.</p>
+<p>Каждое движение, даже самое простое (встать со стула, взять чашку), требует неимоверных усилий. Тело тяжелое, как налитое свинцом.</p>
+<p>Это состояние, когда энергетические запасы истощены настолько, что организм переходит в режим экономии. Он отключает все второстепенные функции, оставляя лишь базовые. Это не лень, а глубокая физическая усталость.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', -3, 'Упадок сил', this.parentElement.parentElement)">
+          <span><span class="num">-3</span> <span class="txt">Упадок сил</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело -3 (Упадок сил)</strong></p>
+<p>Состояние, близкое к обмороку или коллапсу. Тело отказывается подчиняться, ноги подкашиваются, кружится голова.</p>
+<p>Это момент, когда физическая оболочка требует немедленной остановки. Вы можете чувствовать холод в конечностях и прерывистое дыхание.</p>
+<p>Это точка, где тело говорит: «Стоп, я больше не могу». Это не поражение, а точка, где заканчивается война с самим собой и начинается восстановление. Здесь можно просто лечь и позволить телу быть.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', -2, 'Тяжесть', this.parentElement.parentElement)">
+          <span><span class="num">-2</span> <span class="txt">Тяжесть</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело -2 (Тяжесть)</strong></p>
+<p>Ощущение тяжести во всем теле. Кажется, что на плечи давит невидимый груз.</p>
+<p>Это состояние, когда вы вышли из глубокого минуса, но еще не обрели легкость. Тело становится медлительным, движения замедляются.</p>
+<p>Это физическое отражение эмоциональной нестабильности и тумана в мыслях. Вы еще не готовы к активным действиям, вам нужен покой и отдых.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', -1, 'Дискомфорт', this.parentElement.parentElement)">
+          <span><span class="num">-1</span> <span class="txt">Дискомфорт</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело -1 (Дискомфорт)</strong></p>
+<p>Смутное, неприятное ощущение. Тело как будто «не на своем месте».</p>
+<p>Возникает легкое покалывание, онемение или мелкие неприятные ощущения в разных частях тела.</p>
+<p>Это пограничное состояние, когда старая физическая память о стрессе уже уходит, а новая, расслабленная пока еще не привычна.</p> 
+<p>Это легкий ветер перемен, который проходит по вашему телу, готовя его к новому состоянию.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', 0, 'Расслабление', this.parentElement.parentElement)">
+          <span><span class="num">0</span> <span class="txt">Расслабление</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          
+        <p><strong>Тело 0 (Расслабление)</strong></p>
+<p>В вибрационном смысле Точка Ноль для тела — это не просто минутный отдых после рабочего дня. Это состояние абсолютной прозрачности, когда физическая оболочка перестает быть источником шума, боли или дискомфорта.</p>
+<p>Тело в этой точке не ощущается физически. Оно не мешает, не тянет одеяло на себя. Оно становится абсолютно прозрачным проводником для энергии жизни. Нет ни тяжести, ни легкости, есть только чистое, ровное присутствие.</p>
+<p>Это состояние глубокого внутреннего согласия. Тело перестает быть «броней» и становится местом силы, где можно остановиться и услышать себя. Это момент, когда вы принимаете свою физическую форму такой, какая она есть, без борьбы и осуждения.</p>
+<p>В этом пространстве запускаются свои собственные механизмы исцеления. Боль уходит, зажимы растворяются, и появляется ощущение глубокой внутренней тишины. Это точка, из которой начинается истинное здоровье.</p>
+<p><a href="#trinity" style="color: #ffd700; text-decoration: none; font-size: 14px;">→ Как работают все три сферы вместе</a></p>	 
+		</div>
+      </div>
+	  
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', 1, 'Легкость', this.parentElement.parentElement)">
+          <span><span class="num">+1</span> <span class="txt">Легкость</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело +1 (Легкость)</strong></p>
+<p>Появление легкости в теле. Движения становятся более свободными, дыхание — более глубоким.</p>
+<p>Вы начинаете замечать, как приятно просто двигаться, тянуться, ходить. Тело словно сбрасывает с себя оковы тяжести, в нем появляется энергия и желание действовать.</p>
+<p>Это состояние, когда тело просыпается и с радостью откликается на ваши команды. Появляется ощущение свежести и обновления.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', 2, 'Тонус', this.parentElement.parentElement)">
+          <span><span class="num">+2</span> <span class="txt">Тонус</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело +2 (Тонус)</strong></p>
+<p>Приятное напряжение и бодрость. Мышцы обретают силу и упругость.</p>
+<p>Вы чувствуете в теле энергию, готовую к действию. Хочется двигаться, заниматься спортом, танцевать, гулять. Тело переполнено силой и желанием быть активным.</p>
+<p>Это состояние здоровой физической формы, когда вы находитесь в контакте со своим физическим «я» и получаете удовольствие от его возможностей.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', 3, 'Гибкость', this.parentElement.parentElement)">
+          <span><span class="num">+3</span> <span class="txt">Гибкость</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело +3 (Гибкость)</strong></p>
+<p>Тело становится пластичным и податливым. Суставы обретают подвижность, связки — эластичность.</p>
+<p>Вы можете легко наклоняться, потягиваться, принимать сложные позы без боли и напряжения. Это состояние физической свободы, когда тело слушается вас беспрекословно.</p>
+<p>Появляется ощущение внутренней пластичности и умения адаптироваться к любым физическим нагрузкам.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', 4, 'Ровное дыхание', this.parentElement.parentElement)">
+          <span><span class="num">+4</span> <span class="txt">Ровное дыхание</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело +4 (Ровное дыхание)</strong></p>
+<p>Глубокое, спокойное и ритмичное дыхание. Это не просто физиологический процесс, это акт единения с жизнью.</p>
+<p>Каждый вдох приносит свежесть и энергию, каждый выдох уносит напряжение и усталость. Дыхание становится автоматическим, но при этом осознанным.</p>
+<p>Вы чувствуете, как кислород насыщает каждую клетку, а ваше тело наполняется жизненной силой. Это состояние физического равновесия.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', 5, 'Поток энергии', this.parentElement.parentElement)">
+          <span><span class="num">+5</span> <span class="txt">Поток энергии</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело +5 (Поток энергии)</strong></p>
+<p>Тело переполнено энергией. Вы чувствуете, как она циркулирует по вашему организму, поднимаясь от кончиков пальцев ног до макушки.</p>
+<p>Это ощущение мурашек, вибрации, тепла внутри. Появляется желание двигаться, творить, создавать. Это состояние физического драйва и подъема.</p>
+<p>Тело работает как единый, слаженный механизм, а вы — его капитан.</p>
+        </div>
+      </div>
+	  
+	  <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', 6, 'Сила', this.parentElement.parentElement)">
+          <span><span class="num">+6</span> <span class="txt">Сила</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело +6 (Сила)</strong></p>
+<p>Тело обретает физическую силу и мощь. Вы чувствуете, что способны на многое.</p>
+<p>Мышцы наливаются силой, появляется выносливость и способность переносить большие нагрузки. Это состояние физической уверенности и стабильности.</p>
+<p>Вы чувствуете себя крепким и сильным, готовым к любым испытаниям. Это ощущение надежности и твердой опоры под ногами.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', 7, 'Выносливость', this.parentElement.parentElement)">
+          <span><span class="num">+7</span> <span class="txt">Выносливость</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело +7 (Выносливость)</strong></p>
+<p>Способность выдерживать длительные физические нагрузки без усталости. Это состояние, когда вы можете долго идти, бежать, работать, не чувствуя усталости.</p>
+<p>Ваш организм способен быстро восстанавливаться после нагрузок. Это состояние физической зрелости и здоровья.</p>
+<p>Вы чувствуете себя в гармонии с ритмами своего тела.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', 8, 'Здоровье', this.parentElement.parentElement)">
+          <span><span class="num">+8</span> <span class="txt">Здоровье</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело +8 (Здоровье)</strong></p>
+<p>Абсолютное физическое благополучие. Все органы и системы работают слаженно и гармонично.</p>
+<p>Нет никаких болей, дискомфорта или болезней. Вы чувствуете себя молодым, полным сил и энергии.</p>
+<p>Это состояние идеального здоровья, когда тело является надежным проводником вашей души. Вы живете в полном контакте со своим физическим телом.</p>
+        </div>
+      </div>
+
+      <div class="num-btn" style="flex-direction: column; align-items: flex-start;">
+        <div style="display: flex; justify-content: space-between; width: 100%;" onclick="selectNum('body', 9, 'Абсолютный ресурс', this.parentElement.parentElement)">
+          <span><span class="num">+9</span> <span class="txt">Абсолютный ресурс</span></span>
+          <span class="more-btn" onclick="const desc = this.parentElement.nextElementSibling; desc.style.display = desc.style.display === 'block' ? 'none' : 'block';">Подробнее ▼</span>
+        </div>
+        <div class="desc-text" style="display: none; font-size: 13px; color: #a0b8d0; margin-top: 10px; border-top: 1px solid rgba(120,180,255,0.2); padding-top: 10px;">
+          <p><strong>Тело +9 (Абсолютный ресурс)</strong></p>
+<p>Предельное состояние физической наполненности. Тело становится источником неиссякаемой энергии и жизненной силы.</p>
+<p>Вы чувствуете, как каждая клеточка вашего организма вибрирует на высокой частоте. Это состояние абсолютной физической формы, когда вы можете реализовать любой свой потенциал.</p>
+<p>Ваше тело — это мощный инструмент, способный на все. Это полет души в теле.</p>
+        </div>
+      </div>
+	  
+    </div>
+  </div>
+
+    <!-- Аккордеон Итога -->
+  <div class="accordion">
+    <div class="acc-header" onclick="toggleAcc(this)">
+      <span>Итоговый баланс</span>
+      <span>▼</span>
+    </div>
+   
+   <div class="acc-content" style="text-align: center; padding: 20px;"
+      <div id="total-result" class="result-box">Ожидание значений...</div> 
+	  </div>
+    </div>
+  </div>
+ </div>
+ 
+         <!-- Аккордеон Карты цветов -->
+		 <!-- Аккордеон Карты цветов -->
+    <div class="accordion">
+      <div class="acc-header" onclick="toggleAcc(this)">
+        <span>Карта цветов</span>
+        <span>▼</span>
+      </div>
+      <div class="acc-content" style="padding: 20px; text-align: left; max-width: 600px; margin: 0 auto;">
+		 
+        <p><strong>Вибрационная карта состояний</strong></p>
+<p>Каждое состояние имеет свою частоту. Чем ниже вибрация, тем плотнее и тяжелее ощущается жизнь. Чем выше — тем больше света, легкости и свободы. Вот как выглядят эти диапазоны.</p>
+
+<p style="border-left: 4px solid #ffd700; padding-left: 15px; margin-top: 25px;">
+<strong style="color: #ffd700;">+7, +8, +9 (Вершина / Чистое Присутствие)</strong><br>
+<em>Цвет: Желтый (Золотой).</em> Это не просто радость, это выход за пределы дуальности. Здесь исчезает эго, ум становится абсолютно прозрачным, а тело вибрирует на частоте света. В этом диапазоне нет «плохо» или «хорошо», есть только чистое, тотальное присутствие. Здесь нет нужды что-то доказывать или достигать. Это состояние абсолютной полноты, где ничего из земного мира уже не имеет значения. Это просветление, нирвана, единство со всем сущим.
+</p>
+
+<p style="border-left: 4px solid #ff8c00; padding-left: 15px; margin-top: 25px;">
+<strong style="color: #ff8c00;">+4, +5, +6 (Действие / Поток)</strong><br>
+<em>Цвет: Оранжевый.</em> Частота активного творения и зрелости. Ум работает ясно и остро, эмоции наполнены теплом и уверенностью, тело готово к действию. Это состояние потока, когда всё получается само собой. Появляется желание делиться своим светом и создавать. Это вибрация силы, реализации и спокойной уверенности в себе.
+</p>
+
+<p style="border-left: 4px solid #00bfff; padding-left: 15px; margin-top: 25px;">
+<strong style="color: #00bfff;">+1, +2, +3 (Ясность / Пробуждение)</strong><br>
+<em>Цвет: Голубой.</em> Первые шаги после долгой спячки. Это легкий бриз, свежесть и открытость. Ум очищается от тумана, эмоции становятся ровными и светлыми, тело обретает легкость. Это вибрация надежды и интереса к жизни. Всё только начинается, и внутри появляется тихая радость от каждого нового дня.
+</p>
+
+<p style="border-left: 4px solid #00ff7f; padding-left: 15px; margin-top: 25px;">
+<strong style="color: #00ff7f;">0 (Точка Ноль / Согласие)</strong><br>
+<em>Цвет: Нежно-зеленый.</em> Это центр, абсолютный баланс. Ум, эмоции и тело звучат в унисон. Здесь нет борьбы и сопротивления. Это точка абсолютного принятия реальности такой, какая она есть. В этом диапазоне рождается истинная опора и стартовая площадка для любого движения — вверх или вниз.
+</p>
+
+<p style="border-left: 4px solid #ff3333; padding-left: 15px; margin-top: 25px;">
+<strong style="color: #ff3333;">-1, -2, -3 (Конфликт / Тревога)</strong><br>
+<em>Цвет: Красный.</em> Первый сигнал о том, что что-то идет не так. Это вибрация нестабильности и слабости. Ум начинает сомневаться, эмоции тревожатся, тело реагирует напряжением. Это точка входа в конфликт с собой. Здесь важно остановиться и прислушаться к своим чувствам.
+</p>
+
+<p style="border-left: 4px solid #4169e1; padding-left: 15px; margin-top: 25px;">
+<strong style="color: #4169e1;">-4, -5, -6 (Холод / Отчуждение)</strong><br>
+<em>Цвет: Синий (Королевский).</em> Плотная и холодная вибрация. Это уход в себя, закрытость и раздражение. Ум зацикливается на негативе, эмоции становятся тяжелыми, тело сжимается от зажимов. Это состояние, когда человек теряет связь с миром и погружается в свои проблемы.
+</p>
+
+<p style="border-left: 4px solid #8a2be2; padding-left: 15px; margin-top: 25px;">
+<strong style="color: #8a2be2;">-7, -8, -9 (Глубина / Тьма)</strong><br>
+<em>Цвет: Фиолетовый.</em> Самая низкая и плотная частота. Это страх, тревога, депрессия. Ум полностью заблокирован, эмоции оцепенели, а тело отключает чувствительность. Это самая темная зона, точка абсолютного дна. Но именно отсюда, оттолкнувшись, начинается самый мощный путь наверх.
+</p>
+</div>
+</div>
+	
+	<!-- Аккордеон Вектор состояния -->
+    <div class="accordion">
+      <div class="acc-header" onclick="toggleAcc(this)">
+        <span>Твой вектор состояния</span>
+        <span>▼</span>
+      </div>
+      <div class="acc-content" style="padding: 20px; text-align: left; max-width: 600px; margin: 0 auto;">
+        <p style="color: #b4e6ff;"><p><strong>Твой вектор состояния (Геометрия твоей жизни)</strong><br>
+Этот график — визуальная карта взаимодействия трех фундаментальных измерений: Ума, Эмоций и Тела. Каждая ось имеет свой цвет и направление, а точки на них показывают текущее положение.</p>
+
+<p><strong>Расшифровка цветов и осей графика:</strong><br>
+<em>Оранжевая ось (Ум):</em> символизирует мыслительные процессы, логику, концентрацию и способность воспринимать информацию.<br>
+<em>Голубая ось (Эмоции):</em> отражает чувственный фон, настроение, внутренние переживания и способность к сопереживанию.<br>
+<em>Зеленая ось (Тело):</em> указывает на физическое состояние, уровень энергии, наличие зажимов или расслабленности.<br>
+<em>Белая точка в центре:</em> это Точка Ноль. Идеальное пересечение всех осей, абсолютный покой и точка отсчета, из которой начинается любое движение. <br>
+<em>Золотая точка в треугольнике:</em> это результат взаимодействия трех сфер, твой усредненный вектор.</p>
+
+<p><strong>Что означает «ровный» треугольник?</strong><br>
+Когда все три точки (Ум, Эмоции, Тело) находятся на одинаковом уровне (даже если это минусовые значения, например, -5, -5, -5), образуется ровный, светящийся треугольник. Это состояние <strong>согласованности</strong>. Внутри возникает диалог: ум прислушивается к эмоциям, эмоции — к телу. Это и есть та самая <strong>стартовая площадка</strong> или твердая почва под ногами. Даже если состояние негативное, но оно целостное, появляется опора для движения вверх.</p>
+
+<p><strong>Что означает «перекошенный» треугольник?</strong><br>
+Если одна из точек уходит вверх или вниз (разноголосие), треугольник искажается. Это состояние внутреннего конфликта. Например, ум может стремиться к высоким целям, но тело истощено и тянет вниз. В таком состоянии возникает ощущение, что «всё валится из рук», потому что нет единой опоры.</p>
+
+<p><strong>Инструменты и способы выхода из разноголосия:</strong><br>
+1. <em>Наблюдение:</em> Необходимо определить, какая именно сфера тянет треугольник вниз. Что проседает больше всего — мысли, чувства или физическое тело?<br>
+2. <em>Синхронизация:</em> Не стоит пытаться насильно поднять одну сферу. Задача — бережно подтянуть отстающую часть до уровня остальных. Если тело истощено, ему нужен отдых, а не логические убеждения.<br>
+3. <em>Возвращение в центр:</em> При любом перекосе важно вспомнить о Точке Ноль. Это точка, где все три оси пересекаются в гармонии. Дыхание, осознанность и благодарность помогают вернуть треугольник в ровное положение.</p></p>
+      </div>
+    </div>
+	
+	<!-- Аккордеон Материализация -->
+    <div class="accordion">
+      <div class="acc-header" onclick="toggleAcc(this)">
+        <span>Материализация (Точка Ноль → Щель → Вихрь)</span>
+        <span>▼</span>
+      </div>
+      <div class="acc-content" style="padding: 20px; text-align: left; max-width: 600px; margin: 0 auto;">
+        <p style="color: #b4e6ff;"><p><strong>Материализация: Как вибрация становится реальностью</strong><br>
+Этот график — не просто красивая картинка. Это визуальная модель одного из самых фундаментальных законов мироздания. Закона, согласно которому внутреннее состояние человека напрямую формирует его внешнюю реальность.</p>
+
+<p><strong>1. Наблюдатель (Источник намерения)</strong><br>
+В левой части графика находится пульсирующая точка. Это наблюдатель. Это сознание человека, его фокус внимания. Именно здесь рождается импульс, намерение или желание. Точка не статична, она вибрирует, потому что любое намерение — это энергия, которая еще не обрела форму.</p>
+
+<p><strong>2. Двойная щель (Фильтр и фокусировка)</strong><br>
+Энергия от наблюдателя начинает двигаться вправо и проходит через две вертикальные преграды. В физике это модель квантового поведения частиц, но в контексте нашего Навигатора это метафора <strong>фильтрации восприятия</strong>. Проходя через щели, энергия фокусируется, отсекается всё лишнее, и импульс обретает четкое направление. Это этап перехода от абстрактной мысли к конкретному намерению.</p>
+
+<p><strong>3. Вихрь и вспышка (Точка материализации)</strong><br>
+За щелями энергия попадает в вихреобразное пространство. Это зона накопления критической массы. Частицы начинают закручиваться в спирали, притягиваясь к центру. И в определенный момент происходит вспышка.
+Это не просто световой эффект — это момент, когда накопленная энергия переходит в новое качество, материализуется. Так идея становится физическим событием.</p>
+
+<p><strong>4. Главная магия: Цвет и Твоя Вибрация</strong><br>
+Самое важное в этом графике — его цвет. Обрати внимание, что цвет луча и вспышки не случаен. Он напрямую зависит от твоего <strong>Итогового Баланса</strong> (того среднего значения, которое складывается из твоих Ума, Эмоций и Тела).</p>
+<p>Цветовая палитра — это язык вибраций. Каждому состоянию (от темно-фиолетового хаоса до золотого света) соответствует своя частота. Когда ты видишь, как график окрашивается в определенный цвет, это означает: <strong>то, что ты сейчас транслируешь в мир, обретает именно эту форму.</strong> Это не наказание и не награда, это просто закон отражения. Человек сам создает свою реальность через состояние своего ума, эмоций и тела.</p>
+
+<p><strong>5. Как этим пользоваться?</strong><br>
+Этот график — инструмент для осознанности. Если итоговый цвет темный (например, красный или фиолетовый), это сигнал: то, что создается сейчас, несет в себе тяжелые вибрации. В этом нет вины, но есть выбор. Понимая механику, можно изменить фокус, поднять вибрации через благодарность, вернуться в Точку Ноль и запустить процесс материализации в новом, светлом цвете.</p></p>
+      </div>
+    </div>
+	
+    <!-- Аккордеон Точка Ноль и Онемение -->
+    <div class="accordion">
+      <div class="acc-header" onclick="toggleAcc(this)">
+        <span>Точка Ноль и Онемение.</span>
+        <span>▼</span>
+      </div>
+      <div class="acc-content" style="padding: 20px; text-align: left; max-width: 600px; margin: 0 auto;">
+        <p><strong>Точка Ноль (Истинное присутствие)</strong>
+Это состояние абсолютного внутреннего баланса и осознанного покоя. Это точка, из которой начинается любое творение. Ум, эмоции и тело находятся в глубоком согласии, они не конфликтуют. В этом состоянии нет суеты, тревоги или ожидания. Есть лишь чистое, ясное восприятие текущего момента.</p>
+<p><em>Индикаторы Точки Ноль:</em> ощущение тепла и безопасности; ясность мыслей без внутреннего диалога; глубокое, ровное дыхание; чувство, что всё идет так, как должно; отсутствие потребности что-то доказывать или контролировать.</p>
+
+<p><strong>Онемение (Защитный механизм)</strong>
+Это состояние полного или частичного отключения чувствительности, которое запускается психикой как аварийный тормоз. Это защитная реакция на перегрузку, стресс или сильную боль. Онемение может наступить в самом центре вихря событий или на выходе из него. Оно маскируется под спокойствие, но по своей сути является пустотой.</p>
+<p><em>Индикаторы Онемения:</em> ощущение внутреннего холода и вакуума; отсутствие желаний и эмоций (даже негативных); мыслительный процесс остановлен или вязнет; тело ощущается как чужое или окаменевшее; безразличие к происходящему вокруг.</p>
+
+<p><strong>Сравнение состояний</strong>
+Главное отличие кроется в природе происхождения. Точка Ноль — это осознанный выбор, это тишина, наполненная жизнью и светом. Это комфортное состояние покоя. Онемение — это вынужденная мера, это выживание. Это холодная, безжизненная тишина. В Точке Ноль человек наблюдает за реальностью, в Онемении — он отрезан от нее.</p>
+
+<p><strong>Инструменты выхода из Онемения</strong><br>
+Онемение — это ступор всех трех сфер. Бороться с ним бесполезно, так как это усилит защиту. Выход начинается с мягкого движения в любой из доступных сфер. Достаточно запустить цепочку в одном месте, чтобы постепенно ожили остальные.<br><br>
+1. <em>Признание (Ментальный шаг):</em> Первым шагом становится честное признание факта: «Сейчас активирована защита, я в онемении». Это снимает лишнее напряжение и включает осознанность. Не нужно пытаться сразу решить проблему умом, просто зафиксируйте текущее состояние без осуждения.<br><br>
+2. <em>Шаг через Тело (Физика):</em> Если ум стоит, а эмоции пусты, начинать легче всего с тела. Это могут быть самые простые механические действия: контрастный душ, глубокое дыхание животом, растирание ладоней, ходьба босиком или обычная уборка. Задача — вернуть физическую чувствительность и запустить ток энергии.<br><br>
+3. <em>Шаг через Эмоции (Чувства):</em> Когда тело немного ожило, можно пробовать «разбудить» эмоции. Это не должно быть насилием. Можно включить фильм, который когда-то вызывал слезы или смех, послушать музыку, которая трогает до глубины души, или просто позволить себе прожить любую эмоцию, которая прорывается наружу, не подавляя ее.<br><br>
+4. <em>Шаг через Ум (Смыслы):</em> Когда появились силы, ум можно вовлечь через микродействия, требующие легкой концентрации (например, рисование, сборка пазла или решение простых логических задач). Это помогает переключить внимание с пустоты на конкретный процесс и заставляет мыслительный аппарат работать в безопасном режиме.</p></p>
+      </div>
+    </div>
+	
+	<!-- Аккордеон Сила Благодарности -->
+    <div class="accordion">
+      <div class="acc-header" onclick="toggleAcc(this)">
+        <span>Сила Благодарности.</span>
+        <span>▼</span>
+      </div>
+      <div class="acc-content" style="padding: 20px; text-align: left; max-width: 600px; margin: 0 auto;">
+        <strong>Благодарность — это не просто социальный ритуал.</strong>Это фундаментальная вибрация, обладающая колоссальной силой. Если представить вибрационную шкалу состояний от -9 (глубокий хаос) до +9 (абсолютный свет), то благодарность является тем самым универсальным лифтом, который способен поднять сознание с любого уровня на самый верх. Этот лифт приводится в движение автоматически, как только происходит искреннее внутреннее принятие.</p>
+
+<p>Существует заблуждение, что благодарность уместна только тогда, когда всё благополучно. Однако истинная ее сила раскрывается именно в минусовых состояниях. <strong>Механика этого процесса проста:</strong> благодарность работает как перенастройка фокуса внимания. В состоянии гнева, страха или апатии ум зациклен на негативе, он сканирует пространство в поисках угроз. Это плотная, тяжелая вибрация. В момент, когда внимание смещается на поиск даже мельчайшего повода для благодарности, частота вибраций мгновенно меняется. Это подобно переключению радиоприемника с волны хаоса на волну света.</p>
+
+<p><strong>Благодарность как выход из Онемения.</strong> Онемение — это защитный механизм, при котором психика отключает чувства из-за перегрузки. Внутри возникает пустота и холод. Именно благодарность способна растопить этот лед. Осознав нахождение в онемении, первым шагом становится благодарность телу за его защиту, уму — за взятую паузу и сохранение ресурсов, а самому состоянию — за сигнал о предельной усталости. Как только в этой пустоте появляется искра благодарности, она начинает разгонять тьму. Свет всегда побеждает темноту, так как темнота — это лишь отсутствие света.</p>
+
+<p><strong>Благодарность как постоянный фон.</strong> Это не разовая практика, а образ мышления. Благодарить можно за сам факт пробуждения, за крышу над головой, за чистую воду, за возможность дышать. За любую мелочь. Мир устроен по принципу зеркала: излучаемая вибрация благодарности возвращается извне. Пространство начинает откликаться благоприятными событиями, а реальность — наполняться красками.</p>
+
+<p><strong>Это и есть тот самый Лифт.</strong> В моменты, когда ощущается падение, когда всё выходит из-под контроля и нет сил бороться — необходимо вспомнить об этом инструменте. Искреннее внутреннее «спасибо» за сам факт жизни — это та вибрация, которая мягко подхватывает и несет вверх по золотым стрелкам, в состояние гармонии и абсолютного баланса.</p></p>
+      </div>
+    </div>
+	
+	<!-- Скрытая Механика -->
+    <div class="accordion">
+      <div class="acc-header" onclick="toggleAcc(this)">
+        <span>Скрытая Механика</span>
+        <span>▼</span>
+      </div>
+      <div class="acc-content" style="padding: 20px; text-align: left; max-width: 600px; margin: 0 auto;">
+   	  
+	  <strong>Скрытая механика: Как сознание творит материю</strong>
+	  В самом центре мироздания лежит закон, о котором мало кто догадывается в повседневной суете. Вся наша вселенная, от мельчайших частиц до галактик, построена на вибрациях. И главный инструмент, которым человек может управлять этими вибрациями — это его сознание.</p>
+      <p>Этот раздел — не просто сухая теория. Это ключ к пониманию того, как работает дуальный мир. Здесь скрыта механика взаимодействия двух великих сил: Сознания и Материи. Сознание создает материю, направляя через себя энергию (как луч через двойную щель). А материя, в свою очередь, помогает сознанию увидеть результат своей работы, осознать его и сделать следующий шаг. Они смотрят друг на друга, как в зеркало, и в этом единстве рождается реальность.</p>
+      <p>В этом разделе собраны расширенные знания о том, как именно происходит эта материализация. Как наблюдатель меняет наблюдаемое, почему материализация требует времени, как коллективное поле влияет на реальность и как применять эту скрытую механику в повседневной жизни, чтобы сознательно творить свою судьбу.</p>
+
+      <p><strong>Вихрь и Вспышка: Рождение новой реальности</strong>
+      После того как энергия прошла через двойную щель и сфокусировалась, она попадает в зону вихря. В нашем Навигаторе это выглядит как закручивающиеся спирали, в центре которых накапливаются частицы. Это не просто красивая графика — это модель того, как работает закон притяжения и накопления энергии в реальной жизни.</p>
+     
+      <p><strong>Накопление критической массы</strong>
+      Ничто в этом мире не происходит мгновенно. Чтобы желание материализовалось, идея должна набрать определенный вес, «критическую массу». В жизни это выглядит как период, когда человек делает маленькие, но регулярные шаги в выбранном направлении. Каждая мысль, каждое действие, каждое слово — это частица, которая закручивается в спираль вихря.</p>
+
+      <p><strong>Вспышка: Переход количества в качество</strong>
+      Вспышка в центре вихря — это момент истины. Это точка, когда накопленная энергия становится настолько плотной, что переходит в новое качество. В жизни это может быть внезапное озарение, неожиданное предложение, встреча с нужным человеком. Это выглядит как чудо, но на самом деле это результат долгой и упорной работы энергии. Вспышка всегда окрашена в тот цвет, который был задан на предыдущих этапах.</p>
+
+      <p><strong>Квантовый эффект наблюдателя и Твоя реальность</strong>
+      В основе работы этого графика лежит знаменитый физический эксперимент с двумя щелями. Ученые обнаружили удивительный факт: когда за частицами наблюдали с помощью прибора, они вели себя как твердые тела и оставляли на экране четкий след. Но когда прибор отключали и никто не смотрел на процесс, частицы начинали вести себя как волны.</p>
+      <p>Вывод, который перевернул науку, звучит так: <strong>наблюдатель меняет наблюдаемое</strong>. Само присутствие внимания изменяет физическую реальность. В контексте нашего Навигатора это означает, что жизнь — это тот самый экран за щелями. Пока ты не смотришь на свои состояния, жизнь течет «как получится». Но как только ты направляешь внимание на свой Ум, Эмоции и Тело, ты становишься Наблюдателем, и реальность обретает четкость.</p>
+
+      <p><strong>Как Наблюдатель меняет реальность</strong>
+      Внимание — это луч света. На что направлено внимание, то и растет. Когда взгляд направлен на этот график, человек видит цвет своей текущей вибрации. Если этот цвет не нравится, важно понимать: это не приговор, а точка для осознанного изменения.</p>
+      <p>Человек понимает, что он сам является источником этого цвета. В этот момент он берет на себя ответственность за то, что наблюдает. Как только человек осознал, что цвет реальности нежелателен, у него появляется возможность его изменить. Для этого нужно сместить фокус внимания. Наблюдатель перестает концентрироваться на проблеме и начинает искать ту вибрацию, которую он хочет видеть.</p>
+
+      <p><strong>Фактор времени: почему материализация не происходит мгновенно</strong>
+      В физике частицам требуется время, чтобы пройти путь от источника до экрана. В реальной жизни этот путь называется временным лагом. Человек может изменить свое состояние и начать транслировать светлую вибрацию, но старая реальность (инерция прошлых мыслей) еще некоторое время продолжает проявляться на экране.</p>
+      <p>Этот момент требует терпения. Наблюдатель, который понимает механику двойной щели, не паникует, если старые проблемы еще видны. Он знает: энергия уже запущена в новом направлении, и требуется время, чтобы волна прошла через щели и создала новую вспышку.</p>
+
+      <p><strong>Эффект коллективного наблюдателя</strong>
+      В квантовой механике существует феномен, когда несколько наблюдателей могут усиливать или блокировать определенные состояния. В жизни это проявляется в эффекте окружения. Когда человек находится в среде, где преобладает определенная вибрация, это создает мощное коллективное поле. Чтобы удерживать выбранный цвет в двойной щели, важно осознанно выбирать пространство и людей вокруг.</p>
+      </div>
+    </div>
+	
+	    <!-- Аккордеон Триединство и Вибрации -->
+    <div class="accordion" id="trinity">
+      <div class="acc-header" onclick="toggleAcc(this)">
+        <span>Триединство и Вибрации</span>
+        <span>▼</span>
+      </div>
+      <div class="acc-content" style="padding: 20px; text-align: left; max-width: 600px; margin: 0 auto;">
+        
+		<p><strong>Триединство: Как подружить Ум, Эмоции и Тело</strong></p>
+<p>Обычно внутри происходит спор. Голова говорит одно, чувства кричат другое, а тело сжимается от третьего. Это как три музыканта, играющие каждый свою мелодию. Получается шум.</p>
+
+<p>Триединство — это когда все трое играют одну песню. Когда голова, чувства и тело собираются в Точке Ноль, происходит вот что:</p>
+<ul>
+  <li><strong>Ум</strong> становится спокойным. Он думает, когда это нужно, а когда не нужно — просто молчит.</li>
+  <li><strong>Эмоции</strong> дают энергию. Они больше не бьют через край и не пугают.</li>
+  <li><strong>Тело</strong> расслабляется. В нем появляется легкость и опора.</li>
+</ul>
+
+<p><strong>Как это чувствуется?</strong> Как будто внутри наступил мир. Больше нет спора «хочу, но страшно, и живот болит». Появляется ощущение, что всё внутри смотрит в одну сторону. Если в голове мысль о спокойствии, то и в чувствах тепло, и в теле легкость. Соврать самому себе здесь невозможно, потому что все три части показывают одно и то же.</p>
+
+<p><strong>Что такое вибрация?</strong> Это просто то, как звучит внутренний мир. Это как частота звука. Когда ум, чувства и тело заодно, звучание становится очень чистым.</p>
+
+<p>Если выбрана благодарность, то мысли становятся добрыми, чувства наполняются теплом, и даже тело начинает чувствовать приятное тепло и мурашки. Всё внутри звучит на одной волне. И если вдруг есть попытка обмануть себя — например, мысль «я спокоен», а тело сжато и страшно — эта система сразу это замечает. Она работает как детектор лжи.</p>
+
+<p><strong>Секрет чистого общения.</strong> В древности первые люди были эфирными. Они общались не словами, а вибрациями. Посылали друг другу чувство или мысль, и другой это считывал. В таком мире было невозможно соврать, потому что ложь — это тоже вибрация, и она сразу была бы заметна.</p>
+
+<p>Когда внутренний мир собирается в Точку Ноль, он выходит на стабильный и гармоничный диапазон частот. И тогда появляется способность чувствовать других насквозь. Легко замечается, когда кто-то врет, лицемерит или надевает маску. Считывается их настоящая частота.</p>
+
+<p>Внутренний мир становится главным эталоном правды. Как точные часы, по которым можно сверять всё остальное. Когда внутри согласие, появляется источник этого чистого звучания. Снаружи могут быть любые события, но внутри уже есть опора.</p>
+
+<p>Простыми словами: Точка Ноль для тела — это тепло и простор. Для эмоций — ровная гладь без шторма. Для ума — тишина. А когда они вместе — это один идеально настроенный инструмент, который чувствует фальшь за версту. Внутри становится легко и понятно. Это и есть спокойствие и согласие с самим собой.</p>
+      
+	  </div>
+    </div>
+	     
+  <!-- БЛОК: ФУТЕР -->
+  <footer id="contacts" style="width: 100%; border-top: 1px solid #7ab8ff; padding: 40px 20px; margin-top: 50px; background: rgba(0,0,0,0.3); box-sizing: border-box;">
+   
+    <div style="max-width: 800px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 20px;">
+     
+      <!-- Кнопки -->
+      <div style="display: flex; gap: 15px;">
+        <a href="https://vk.me/join/Oip34LhHX5zLmOWMgprv0jG3FID9M6lo-" target="_blank" style="display: inline-block; background: rgba(120, 180, 255, 0.15); border: 1px solid var(--accent); color: var(--accent); padding: 8px 24px; border-radius: 6px; text-decoration: none; font-weight: bold; transition: 0.3s;">ВКонтакте</a>
+        <a href="https://max.ru/join/eaXpAiYPQTnhr2DqOx3dr7xJqyOcE2PDRWCcoMjq0" target="_blank" style="display: inline-block; background: rgba(120, 180, 255, 0.15); border: 1px solid var(--accent); color: var(--accent); padding: 8px 24px; border-radius: 6px; text-decoration: none; font-weight: bold; transition: 0.3s;">MAX</a>
+      </div>
+
+      <!-- Основной текст в одну или две строки -->
+      <div style="text-align: center; color: #b4e6ff; font-size: 14px; line-height: 1.6;">
+        <strong>Навигатор по вибрационной шкале состояний © 2026</strong><br>
+        <span style="font-size: 16px; color: #fff; margin-top: 5px; display: inline-block;">Школа Точка Ноль · Светлана Джута</span><br>
+        <span style="opacity: 0.6; font-size: 12px;">Все права защищены. Материалы предназначены для личного использования.</span>
+      </div>
+
+      <!-- Соглашение -->
+      <div style="font-size: 12px; opacity: 0.5; text-align: center;">
+        <a href="javascript:void(0)" onclick="document.getElementById('privacyModal').style.display='flex'" style="color: #b4e6ff; text-decoration: underline;">Соглашение об обработке персональных данных</a>
+      </div>
+
+    </div>
+  </footer>
+  
+  <script>
+    // ===== СКРИПТ ДЛЯ ТРЕУГОЛЬНИКА =====
+    const triCanvas = document.getElementById('triangleCanvas');
+    const triCtx = triCanvas.getContext('2d');
+    let tW, tH, tcx, tcy;
+    let triDpr = window.devicePixelRatio || 1;
+
+    function resizeTriangle() {
+      const rect = triCanvas.parentElement.getBoundingClientRect();
+      const cssW = rect.width || 600;
+      const cssH = rect.height || 400;
+
+      triCanvas.width = cssW * triDpr;
+      triCanvas.height = cssH * triDpr;
+      triCanvas.style.width = cssW + 'px';
+      triCanvas.style.height = cssH + 'px';
+
+      triCtx.setTransform(triDpr, 0, 0, triDpr, 0, 0);
+
+      tW = cssW;
+      tH = cssH;
+      tcx = tW / 2;
+      tcy = tH / 2;
+    }
+
+    window.addEventListener('resize', () => {
+      triDpr = window.devicePixelRatio || 1;
+      resizeTriangle();
+      drawTriangle(); // Перерисовываем при изменении размера
+    });
+
+    // Демо-значения для треугольника (потом их будем брать из кнопок)
+    const triState = { mind: 5, emotion: 5, body: 5 };
+
+    function drawTriangle() {
+      triCtx.clearRect(0, 0, tW, tH);
+
+      const angleMind = -Math.PI / 2 - 0.8;  
+      const angleEmotion = -Math.PI / 2 + 0.8;
+      const angleBody = -Math.PI / 2;         
+      const maxLen = Math.min(tW, tH) * 0.45; // Автоматически подстраиваем длину под размер окна
+
+      const drawAxis = (angle, color) => {
+        triCtx.strokeStyle = color;
+        triCtx.lineWidth = 2.5;
+        triCtx.shadowBlur = 15;
+        triCtx.shadowColor = color;
+        triCtx.beginPath();
+        triCtx.moveTo(tcx, tcy);
+        triCtx.lineTo(tcx + Math.cos(angle) * maxLen, tcy + Math.sin(angle) * maxLen);
+        triCtx.moveTo(tcx, tcy);
+        triCtx.lineTo(tcx - Math.cos(angle) * maxLen, tcy - Math.sin(angle) * maxLen);
+        triCtx.stroke();
+        triCtx.shadowBlur = 0;
+      };
+
+      drawAxis(angleMind, 'rgba(255, 165, 0, 0.8)');   
+      drawAxis(angleEmotion, 'rgba(0, 191, 255, 0.8)');
+      drawAxis(angleBody, 'rgba(0, 255, 127, 0.8)');   
+
+      const getPointPos = (val, angle) => {
+        const dist = (val / 9) * maxLen;
+        return { x: tcx + Math.cos(angle) * dist, y: tcy + Math.sin(angle) * dist };
+      };
+
+      const pMind = getPointPos(triState.mind, angleMind);
+      const pEmotion = getPointPos(triState.emotion, angleEmotion);
+      const pBody = getPointPos(triState.body, angleBody);
+
+      // Треугольник
+      triCtx.beginPath();
+      triCtx.moveTo(pMind.x, pMind.y);
+      triCtx.lineTo(pEmotion.x, pEmotion.y);
+      triCtx.lineTo(pBody.x, pBody.y);
+      triCtx.closePath();
+     
+      const grad = triCtx.createLinearGradient(pMind.x, pMind.y, pBody.x, pBody.y);
+      grad.addColorStop(0, 'rgba(255, 165, 0, 0.35)');
+      grad.addColorStop(0.5, 'rgba(0, 191, 255, 0.35)');
+      grad.addColorStop(1, 'rgba(0, 255, 127, 0.35)');
+     
+      triCtx.fillStyle = grad;
+      triCtx.fill();
+     
+      triCtx.strokeStyle = 'rgba(180, 230, 255, 0.5)';
+      triCtx.lineWidth = 2;
+      triCtx.stroke();
+
+      // Точки
+      const drawDot = (p, color) => {
+        const glow = triCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 15);
+        glow.addColorStop(0, color);
+        glow.addColorStop(1, 'transparent');
+        triCtx.fillStyle = glow;
+        triCtx.beginPath(); triCtx.arc(p.x, p.y, 15, 0, Math.PI * 2); triCtx.fill();
+       
+        triCtx.fillStyle = '#ffffff';
+        triCtx.shadowBlur = 20;
+        triCtx.shadowColor = color;
+        triCtx.beginPath(); triCtx.arc(p.x, p.y, 5, 0, Math.PI * 2); triCtx.fill();
+        triCtx.shadowBlur = 0;
+      };
+
+      drawDot(pMind, '#ffa500');
+      drawDot(pEmotion, '#00bfff');
+      drawDot(pBody, '#00ff7f');
+
+      // Точка баланса
+      const avgX = (pMind.x + pEmotion.x + pBody.x) / 3;
+      const avgY = (pMind.y + pEmotion.y + pBody.y) / 3;
+
+      const goldGlow = triCtx.createRadialGradient(avgX, avgY, 0, avgX, avgY, 12);
+      goldGlow.addColorStop(0, '#ffd700');
+      goldGlow.addColorStop(1, 'transparent');
+      triCtx.fillStyle = goldGlow;
+      triCtx.beginPath(); triCtx.arc(avgX, avgY, 12, 0, Math.PI * 2); triCtx.fill();
+
+      triCtx.fillStyle = '#ffffff';
+      triCtx.beginPath(); triCtx.arc(avgX, avgY, 3, 0, Math.PI * 2); triCtx.fill();
+
+      // Точка ноль
+      triCtx.fillStyle = '#ffffff';
+      triCtx.shadowBlur = 25;
+      triCtx.shadowColor = '#ffffff';
+      triCtx.beginPath(); triCtx.arc(tcx, tcy, 5, 0, Math.PI * 2); triCtx.fill();
+      triCtx.shadowBlur = 0;
+    }
+
+    // Запуск
+    resizeTriangle();
+    drawTriangle();
+  </script>
+
+       <script>
+    // ===== СКРИПТ ДЛЯ ДВОЙНОЙ ЩЕЛИ =====
+    const slitCanvas = document.getElementById('slitCanvas');
+    const sCtx = slitCanvas.getContext('2d');
+    let sW, sH, scx, scy;
+    let slitDpr = window.devicePixelRatio || 1;
+
+    function resizeSlit() {
+      const rect = slitCanvas.parentElement.getBoundingClientRect();
+      const cssW = rect.width || 800;
+      const cssH = rect.height || 300;
+
+      slitCanvas.width = cssW * slitDpr;
+      slitCanvas.height = cssH * slitDpr;
+      slitCanvas.style.width = cssW + 'px';
+      slitCanvas.style.height = cssH + 'px';
+
+      sCtx.setTransform(slitDpr, 0, 0, slitDpr, 0, 0);
+
+      sW = cssW;
+      sH = cssH;
+      scx = sW * 0.2;
+      scy = sH / 2;
+    }
+
+    window.addEventListener('resize', () => {
+      slitDpr = window.devicePixelRatio || 1;
+      resizeSlit();
+    });
+    resizeSlit();
+
+    // Функция для получения цвета (пока демо-значение 4)
+    const currentSlitValue = 4;
+    function getSlitColor(value) {
+      if (value >= 7 && value <= 9) return { main: '#ffd700', glow: 'rgba(255, 215, 0, 0.5)' };
+      if (value >= 4 && value <= 6) return { main: '#ff8c00', glow: 'rgba(255, 140, 0, 0.5)' };
+      if (value >= 1 && value <= 3) return { main: '#00bfff', glow: 'rgba(0, 191, 255, 0.5)' };
+      if (value === 0) return { main: '#00ff7f', glow: 'rgba(0, 255, 127, 0.5)' };
+      if (value <= -1 && value >= -3) return { main: '#ff3333', glow: 'rgba(255, 51, 51, 0.5)' };
+      if (value <= -4 && value >= -6) return { main: '#4169e1', glow: 'rgba(65, 105, 225, 0.5)' };
+      if (value <= -7 && value >= -9) return { main: '#8a2be2', glow: 'rgba(138, 43, 226, 0.5)' };
+      return { main: '#00ff7f', glow: 'rgba(0, 255, 127, 0.5)' };
+    }
+
+    const activeSlitColor = getSlitColor(currentSlitValue);
+
+    const slit1X = () => sW * 0.4;
+    const slit2X = () => sW * 0.55;
+    const vortexX = () => sW * 0.8;
+    const vortexY = () => sH / 2;
+
+    // Частицы
+    const slitParticles = [];
+    for (let i = 0; i < 160; i++) {
+      slitParticles.push({
+        angle: Math.random() * Math.PI * 2,
+        radius: 20 + Math.random() * (Math.min(sW, 800) * 0.15),
+        speed: 0.002 + Math.random() * 0.005,
+        size: 0.8 + Math.random() * 1.6,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    const slitBeamParticles = [];
+    for (let i = 0; i < 35; i++) {
+      slitBeamParticles.push({
+        progress: Math.random(),
+        speed: 0.004 + Math.random() * 0.005,
+        offset: (Math.random() - 0.5) * 6
+      });
+    }
+
+    function drawSlitPointZero(t) {
+      const pulse = 1 + Math.sin(t * 0.002) * 0.3;
+      const r = 6 * pulse;
+      const grad = sCtx.createRadialGradient(scx, scy, 0, scx, scy, r * 12);
+      grad.addColorStop(0, activeSlitColor.glow);
+      grad.addColorStop(1, 'transparent');
+      sCtx.fillStyle = grad;
+      sCtx.beginPath(); sCtx.arc(scx, scy, r * 12, 0, Math.PI * 2); sCtx.fill();
+      sCtx.fillStyle = activeSlitColor.main;
+      sCtx.beginPath(); sCtx.arc(scx, scy, r, 0, Math.PI * 2); sCtx.fill();
+    }
+
+    function drawSlitBeam(t) {
+      const y = scy;
+      const x0 = scx;
+      const x1 = slit1X();
+      const x2 = slit2X();
+      const x3 = vortexX();
+
+      const g1 = sCtx.createLinearGradient(x0, y, x1, y);
+      g1.addColorStop(0, activeSlitColor.glow);
+      g1.addColorStop(1, activeSlitColor.main);
+      sCtx.strokeStyle = g1;
+      sCtx.lineWidth = 2;
+      sCtx.beginPath(); sCtx.moveTo(x0, y); sCtx.lineTo(x1, y); sCtx.stroke();
+
+      sCtx.strokeStyle = activeSlitColor.main;
+      sCtx.lineWidth = 1.5;
+      sCtx.beginPath(); sCtx.moveTo(x1, y); sCtx.lineTo(x2, y); sCtx.stroke();
+
+      const g3 = sCtx.createLinearGradient(x2, y, x3, vortexY());
+      g3.addColorStop(0, activeSlitColor.main);
+      g3.addColorStop(1, 'transparent');
+      sCtx.strokeStyle = g3;
+      sCtx.lineWidth = 2.5;
+      sCtx.beginPath(); sCtx.moveTo(x2, y); sCtx.lineTo(x3, vortexY()); sCtx.stroke();
+
+      for (const p of slitBeamParticles) {
+        p.progress += p.speed;
+        if (p.progress > 1) p.progress = 0;
+        let px, py;
+        if (p.progress < 0.4) {
+          const k = p.progress / 0.4;
+          px = x0 + (x1 - x0) * k;
+          py = y + p.offset * Math.sin(k * Math.PI) * 0.6;
+        } else if (p.progress < 0.7) {
+          const k = (p.progress - 0.4) / 0.3;
+          px = x1 + (x2 - x1) * k;
+          py = y + p.offset * Math.sin(k * Math.PI) * 0.4;
+        } else {
+          const k = (p.progress - 0.7) / 0.3;
+          px = x2 + (x3 - x2) * k;
+          py = y + (vortexY() - y) * k + p.offset * Math.sin(k * Math.PI) * 0.3;
+        }
+        const alpha = Math.sin(p.progress * Math.PI) * 0.8;
+        sCtx.fillStyle = activeSlitColor.main;
+        sCtx.globalAlpha = alpha;
+        sCtx.beginPath(); sCtx.arc(px, py, 1.4, 0, Math.PI * 2); sCtx.fill();
+        sCtx.globalAlpha = 1.0;
+      }
+    }
+
+    function drawSlitWalls() {
+      const gap = 24;
+      const wallTop = scy - 90;
+      const wallBot = scy + 90;
+      const wallThickness = 4;
+
+      [slit1X(), slit2X()].forEach((x) => {
+        sCtx.strokeStyle = 'rgba(150, 200, 255, 0.45)';
+        sCtx.lineWidth = wallThickness;
+        sCtx.beginPath(); sCtx.moveTo(x, wallTop); sCtx.lineTo(x, scy - gap / 2); sCtx.stroke();
+        sCtx.beginPath(); sCtx.moveTo(x, scy + gap / 2); sCtx.lineTo(x, wallBot); sCtx.stroke();
+
+        sCtx.strokeStyle = 'rgba(200, 240, 255, 0.25)';
+        sCtx.lineWidth = 1;
+        sCtx.beginPath();
+        sCtx.moveTo(x - 3, scy - gap / 2); sCtx.lineTo(x + 3, scy - gap / 2);
+        sCtx.moveTo(x - 3, scy + gap / 2); sCtx.lineTo(x + 3, scy + gap / 2);
+        sCtx.stroke();
+      });
+    }
+
+    function drawSlitVortex(t) {
+      const vx = vortexX(), vy = vortexY();
+      const cycle = (t % 8000) / 8000;
+      const massGrow = cycle < 0.85 ? cycle / 0.85 : 1;
+      const isFlash = cycle >= 0.85 && cycle < 0.95;   
+      const flashAlpha = isFlash ? Math.sin((cycle - 0.85) / 0.1 * Math.PI) : 0;
+
+      const glow = sCtx.createRadialGradient(vx, vy, 0, vx, vy, 160);
+      glow.addColorStop(0, activeSlitColor.glow);
+      glow.addColorStop(0.4, 'transparent');
+      sCtx.fillStyle = glow;
+      sCtx.beginPath(); sCtx.arc(vx, vy, 160, 0, Math.PI * 2); sCtx.fill();
+
+      for (let arm = 0; arm < 2; arm++) {
+        const armAlpha = isFlash ? 0.8 : (0.2 + massGrow * 0.2);
+        sCtx.strokeStyle = activeSlitColor.main;
+        sCtx.globalAlpha = armAlpha;
+        sCtx.lineWidth = 1.8 + massGrow * 1.5;
+        sCtx.beginPath();
+        for (let a = 0; a < Math.PI * 2.2; a += 0.05) {
+          const r = (8 + a * 14) * (1 + massGrow * 0.5);
+          const angle = a + t * 0.0025 + arm * Math.PI;
+          const x = vx + Math.cos(angle) * r;
+          const y = vy + Math.sin(angle) * r * 0.55;
+          if (a === 0) sCtx.moveTo(x, y);
+          else sCtx.lineTo(x, y);
+        }
+        sCtx.stroke();
+        sCtx.globalAlpha = 1.0;
+      }
+
+      for (const p of slitParticles) {
+        p.angle += p.speed;
+        const suck = (t * 0.00004) % 1;
+        const baseR = p.radius * (1 - suck * 0.55);
+        const r = baseR + Math.sin(t * 0.001 + p.phase) * 6;
+        const spiralAngle = p.angle + (1 - baseR / (p.radius + 1)) * Math.PI * 2.5;
+        const x = vx + Math.cos(spiralAngle) * r;
+        const y = vy + Math.sin(spiralAngle) * r * 0.55;
+       
+        const dist = Math.sqrt((x - vx) ** 2 + (y - vy) ** 2);
+        const prox = 1 - Math.min(dist / 120, 1);
+        const alpha = 0.25 + prox * 0.55 + Math.sin(p.angle * 2 + t * 0.002) * 0.15;
+        const size = p.size * (1 + prox * 0.8);
+
+        sCtx.fillStyle = activeSlitColor.main;
+        sCtx.globalAlpha = Math.min(alpha, 0.95);
+        sCtx.beginPath(); sCtx.arc(x, y, size, 0, Math.PI * 2); sCtx.fill();
+        sCtx.globalAlpha = 1.0;
+      }
+
+      if (cycle >= 0.80 && cycle < 0.85) {
+        const impulseProgress = (cycle - 0.80) / 0.05;
+        const startX = slit2X(), startY = scy;
+        const currentX = startX + (vx - startX) * impulseProgress;
+        const currentY = startY + (vy - startY) * impulseProgress;
+
+        sCtx.fillStyle = activeSlitColor.main;
+        sCtx.shadowBlur = 20;
+        sCtx.shadowColor = activeSlitColor.main;
+        sCtx.beginPath(); sCtx.arc(currentX, currentY, 4, 0, Math.PI * 2); sCtx.fill();
+        sCtx.shadowBlur = 0;
+
+        sCtx.strokeStyle = activeSlitColor.main;
+        sCtx.lineWidth = 2;
+        sCtx.beginPath(); sCtx.moveTo(startX, startY); sCtx.lineTo(currentX, currentY); sCtx.stroke();
+      }
+
+      const corePulse = 1 + Math.sin(t * 0.003) * 0.12;
+      const coreR = (6 + massGrow * 20) * corePulse;
+     
+      const coreGrad = sCtx.createRadialGradient(vx, vy, 0, vx, vy, coreR * 2.5);
+      coreGrad.addColorStop(0, activeSlitColor.main);
+      coreGrad.addColorStop(0.35, activeSlitColor.glow);
+      coreGrad.addColorStop(1, 'transparent');
+      sCtx.fillStyle = coreGrad;
+      sCtx.beginPath(); sCtx.arc(vx, vy, coreR * 2.5, 0, Math.PI * 2); sCtx.fill();
+
+      if (isFlash) {
+        sCtx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
+        sCtx.beginPath(); sCtx.arc(vx, vy, 20 + flashAlpha * 100, 0, Math.PI * 2); sCtx.fill();
+      } else {
+        sCtx.fillStyle = '#ffffff';
+        sCtx.beginPath(); sCtx.arc(vx, vy, 2.5 + Math.sin(t * 0.006) * 0.8, 0, Math.PI * 2); sCtx.fill();
+      }
+    }
+
+    function animateSlit(t) {
+      sCtx.clearRect(0, 0, sW, sH);
+      drawSlitPointZero(t);
+      drawSlitBeam(t);
+      drawSlitWalls();
+      drawSlitVortex(t);
+      requestAnimationFrame(animateSlit);
+    }
+    requestAnimationFrame(animateSlit);
+  </script>
+
+     <script>
+    // ===== СКРИПТ ЛОГИКИ КНОПОК =====
+    const state = { mind: null, emotion: null, body: null };
+
+    function toggleAcc(header) {
+      const content = header.nextElementSibling;
+      content.classList.toggle('active');
+    }
+	
+	 // Автоматическое открытие статьи при клике на ссылку
+    document.addEventListener('click', function(e) {
+      if (e.target.tagName === 'A' && e.target.getAttribute('href') === '#trinity') {
+        const trinityAcc = document.getElementById('trinity');
+        if (trinityAcc) {
+          const content = trinityAcc.querySelector('.acc-content');
+          if (content) content.classList.add('active');
+        }
+      }
+    });
+
+    function selectNum(type, value, text, btn) {
+      const parent = btn.parentElement;
+      parent.querySelectorAll('.num-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+     
+      state[type] = value;
+     
+      const displayVal = value > 0 ? '+' + value : value;
+      document.getElementById('val-' + type).textContent = displayVal + ' (' + text + ')';
+     
+      // Закрываем все аккордеоны
+       if (!event.target.classList.contains('more-btn')) {
+        document.querySelectorAll('.acc-content').forEach(el => el.classList.remove('active'));
+      }
+     
+      calculateTotal();
+    }
+
+    function calculateTotal() {
+      const resultDiv = document.getElementById('total-result');
+     
+      if (state.mind !== null && state.emotion !== null && state.body !== null) {
+        const sum = state.mind + state.emotion + state.body;
+        const avg = Math.round(sum / 3);
+       
+        let textValue = "";
+        const wholeNum = avg.toString();
+       
+        if (avg < 0) {
+          const negValues = { "-9": "Хаос", "-8": "Тревога", "-7": "Страх", "-6": "Раздражение", "-5": "Неуверенность", "-4": "Рассеянность", "-3": "Слабость", "-2": "Лёгкий туман", "-1": "Нестабильность" };
+          textValue = negValues[wholeNum] || "";
+         
+          const negDesc = {
+            "-9": "Полная блокировка ума и чувств. Свет не проходит. Кажется, что выхода нет, но это лишь точка, из которой начинается путь.",
+            "-8": "Состояние, когда всё тревожит. Ум ищет угрозу везде. Это защитная реакция, которая вытягивает из депрессии.",
+            "-7": "Страх парализует. Страшно за то, что создал сам. Нужно прожить его, чтобы двигаться дальше.",
+            "-6": "Всё не устраивает. Обвинение окружающих. В этом состоянии человек ищет виноватых, не понимая, что создал это сам.",
+            "-5": "Сомнения. Вопросы 'А правильно ли я живу?'. Важно понять: всё, что происходит — создано вами.",
+            "-4": "Мысли разбегаются. Нет концентрации. Это переходный этап, когда энергия возвращается, но пока не структурирована.",
+            "-3": "Упадок сил. Нет энергии бороться. Это не поражение, это точка, где заканчивается война и начинается восстановление.",
+            "-2": "Лёгкий туман. Шаткое состояние. Вы ещё можете вернуться назад, но благодарность развеет этот туман.",
+            "-1": "Нестабильность. Прошлое уже не ваше, но вы ещё сомневаетесь. Нужна благодарность, чтобы устоять на ногах."
+          };
+          descValue = negDesc[wholeNum] || "";
+         
+        } else if (avg > 0) {
+          const posValues = { "1": "Лёгкая ясность", "2": "Бодрость", "3": "Открытость", "4": "Желание делиться", "5": "Поток", "6": "Уверенность", "7": "Вдохновение", "8": "Любовь к миру", "9": "Невесомость" };
+          textValue = posValues[wholeNum] || "";
+         
+          const posDesc = {
+            "1": "Возвращается энергия. Тело наполняется силой. Благодарность льётся сама. Ум чист, мысли ясные.",
+            "2": "Бодрость. Прилив сил. Вы начинаете чувствовать вкус к жизни и готовность действовать.",
+            "3": "Открытость. Вам хочется выйти за пределы себя. Появляется потребность отдавать этот свет другим.",
+            "4": "Желание делиться. Вы благодарите мир не за то, что получили, а за то, что можете отдать.",
+            "5": "Поток. Вы и жизнь течёте в одном направлении. Всё получается само. Благодарность становится состоянием потока.",
+            "6": "Уверенность. Спокойствие. Вы знаете, что находитесь на своём месте.",
+            "7": "Вдохновение. Приходит ответ на вашу благодарность. Желание творить и создавать.",
+            "8": "Любовь к миру. Вы чувствуете единение со всем сущим. Всё вокруг прекрасно.",
+            "9": "Невесомость. Вы добираетесь до вершины. Ничего не нужно достигать, вы уже там, где должны быть. Полнота."
+          };
+          descValue = posDesc[wholeNum] || "";
+         
+        } else {
+          textValue = "Согласие";
+          descValue = "Ум, эмоции и тело больше не спорят. Они звучат в один голос. Абсолютный баланс. Ты просто есть.";
+        }
+       
+        let displayValue = avg > 0 ? '+' + avg : avg;
+       
+        resultDiv.innerHTML = `
+          <div style="font-size: 24px; font-weight: bold; color: #ffd700;">Ваш баланс: ${displayValue}</div>
+          <div style="font-size: 18px; color: #b4e6ff; margin-top: 5px;">${textValue}</div>
+          <div style="font-size: 14px; color: #a0b8d0; text-align: left; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 8px; margin-top: 15px;">${descValue}</div>
+        `;
+
+        // ===== ЗДЕСЬ МАГИЯ СВЯЗИ ГРАФИКОВ =====
+        // 1. Передаем значение в треугольник
+        triState.mind = state.mind;
+        triState.emotion = state.emotion;
+        triState.body = state.body;
+        drawTriangle(); // Перерисовываем треугольник
+
+        // 2. Передаем значение в двойную щель для смены цвета
+        // Для этого нам нужно перезаписать переменную activeSlitColor
+        // (Пока мы просто меняем цвет. Позже мы сделаем это плавно)
+        const newColorObj = getSlitColor(avg);
+       
+        // Находим все элементы, которые используют activeSlitColor, и обновляем их
+        // (Это упрощенный метод для нашего текущего кода)
+        activeSlitColor.main = newColorObj.main;
+        activeSlitColor.glow = newColorObj.glow;
+
+      } else {
+        resultDiv.innerHTML = 'Выберите Ум, Эмоции и Тело';
+      }
+    }
+  </script>  
+
+  <script>
+    // 1. СКРИПТ ПАРОЛЯ
+    (function() {
+      const PASSWORD = '2046';
+      const overlay = document.getElementById('lockOverlay');
+      const input = document.getElementById('lockInput');
+      const btn = document.getElementById('lockBtn');
+      const err = document.getElementById('lockError');
+
+      if (localStorage.getItem('unlocked') === '1') {
+        overlay.style.display = 'none';
+      }
+
+      function tryUnlock() {
+        if (input.value.trim() === PASSWORD) {
+          localStorage.setItem('unlocked', '1');
+          overlay.style.display = 'none';
+        } else {
+          err.textContent = 'Неверный пароль';
+          input.value = '';
+        }
+      }
+
+      btn.addEventListener('click', tryUnlock);
+      input.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') tryUnlock();
+      });
+    })();
+
+    // 2. ЗАЩИТА ОТ КОПИРОВАНИЯ И F12
+    document.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('copy', e => e.preventDefault());
+    document.addEventListener('keydown', e => {
+      if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase()))) {
+        e.preventDefault();
+      }
+    });
+  </script>
+
+        <!-- Всплывающее окно соглашения -->
+  <div id="privacyModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px;">
+    <div style="background: #120b24; border: 1px solid #7ab8ff; border-radius: 10px; max-width: 600px; width: 100%; max-height: 80vh; overflow-y: auto; padding: 30px; position: relative; box-shadow: 0 0 30px rgba(122, 184, 255, 0.3);">
+     
+      <span onclick="document.getElementById('privacyModal').style.display='none'" style="position: absolute; top: 15px; right: 20px; cursor: pointer; color: #b4e6ff; font-size: 24px; font-weight: bold;">&times;</span>
+     
+      <h2 style="color: #fff; margin-bottom: 20px; font-size: 20px;">Соглашение об обработке персональных данных</h2>
+     
+      <div style="color: #a0b8d0; font-size: 14px; line-height: 1.6; text-align: left;">
+        <p>Настоящее Соглашение определяет порядок обработки и защиты персональных данных пользователей сайта «Навигатор состояний» (далее — Сайт).</p>
+        <p><strong>1. Какие данные мы собираем:</strong> При использовании Сайта мы можем обрабатывать технические данные (файлы cookie, IP-адрес, тип браузера). Ввод любых личных данных (например, при отправке письма в первом модуле) происходит исключительно на добровольной основе.</p>
+        <p><strong>2. Цели обработки:</strong> Данные используются только для обеспечения работы Сайта, улучшения его функционала и связи с пользователем (при обращении через мессенджеры).</p>
+        <p><strong>3. Передача данных третьим лицам:</strong> Мы не передаем ваши персональные данные третьим лицам, за исключением случаев, предусмотренных законодательством.</p>
+        <p><strong>4. Защита данных:</strong> Мы принимаем необходимые организационные и технические меры для защиты персональной информации от неправомерного доступа.</p>
+        <p><strong>5. Контакты:</strong> По всем вопросам, связанным с обработкой данных, вы можете связаться с нами через мессенджеры, указанные в подвале Сайта.</p>
+        <p style="margin-top: 20px; font-size: 12px; opacity: 0.7;">Используя данный Сайт, вы подтверждаете свое согласие с условиями настоящего Соглашения.</p>
+      </div>
+
+      <button onclick="document.getElementById('privacyModal').style.display='none'" style="margin-top: 20px; background: rgba(120, 180, 255, 0.2); border: 1px solid #b4e6ff; color: #b4e6ff; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold;">Закрыть</button>
+    </div>
+  </div>
+ 
+</body>
+</html>
